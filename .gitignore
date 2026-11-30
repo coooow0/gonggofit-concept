@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.DS_Store
+.env
+site/
+backup/
+artifacts/
+design.md
+service-plan.md
+tests/submission.mjs

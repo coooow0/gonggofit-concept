@@ -1,0 +1,408 @@
+import { chromium } from '@playwright/test';
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { resolve, dirname } from 'node:path';
+import { SAMPLE_RESUME } from '../src/data.js';
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const out = resolve(root, 'artifacts');
+await mkdir(out, { recursive: true });
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const report = [];
+const action = (page, name) => page.locator(`[data-action="${name}"]:visible`).first();
+const screen = (page, name) => page.locator(`main[data-screen="${name}"]`).waitFor();
+const shot = (page, name) => page.screenshot({ path: resolve(out, `${name}.png`), fullPage: !name.endsWith('gap') });
+const baseUrl = process.env.BASE_URL || 'http://127.0.0.1:4173';
+async function check(name, fn, viewport = { width: 1440, height: 1000 }) {
+  const context = await browser.newContext({ viewport, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.goto(baseUrl);
+    await page.evaluate(() => document.fonts.ready);
+    await fn(page, context);
+    assert.deepEqual(errors, [], 'No browser runtime errors');
+    report.push({ name, status: 'PASS' });
+    console.log(`PASS ${name}`);
+  } catch (error) {
+    await shot(page, `failure-${report.length}`);
+    report.push({ name, status: 'FAIL', error: error.message });
+    console.error(`FAIL ${name}: ${error.message}`);
+  } finally { await context.close(); }
+}
+async function demo(page) { await action(page, 'demo').click(); await screen(page, 'results'); }
+async function overflow(page) { assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal overflow'); }
+async function ensureSampleJobs(page) {
+  const sampleTab = page.locator('[data-action="job-source"][data-id="sample"]');
+  if (await sampleTab.isVisible() && (await sampleTab.getAttribute('aria-pressed')) !== 'true') {
+    await sampleTab.click();
+  }
+}
+
+await check('Desktop home and interactive preview', async page => {
+  await shot(page, 'desktop-home');
+  await page.locator('[data-action="preview"][data-id="git"]').click();
+  assert.ok(await page.locator('.demo-evidence').innerText().then(s => s.includes('빠져 있어요')));
+  await overflow(page);
+});
+await check('Live data.go.kr API loads real Alio IT jobs and Q-Net cert schedule', async page => {
+  await page.locator('.live-pill').waitFor({ timeout: 10000 });
+  await action(page, 'jobs').click();
+  await screen(page, 'jobs');
+  await page.locator('[data-action="job"][data-id^="alio-"]').first().waitFor({ timeout: 10000 });
+  assert.ok((await page.locator('[data-action="job"][data-id^="alio-"]').count()) >= 1);
+  await shot(page, 'desktop-live-jobs');
+  await page.locator('[data-action="job"][data-id^="alio-"]').first().click();
+  assert.ok((await page.locator('dialog').innerText()).includes('잡알리오 실시간 공고'));
+  await action(page, 'select-job').click();
+  await action(page, 'sample').click();
+  await action(page, 'resume-next').click();
+  await page.locator('[data-action="job"][data-id^="alio-"]').first().click();
+  await action(page, 'select-job').click();
+  await screen(page, 'results');
+  assert.ok((await page.locator('.requirement-card').count()) >= 1);
+  await action(page, 'home').click();
+  await demo(page);
+  await page.locator('.cert-live-tag').waitFor({ timeout: 10000 });
+  assert.ok((await page.locator('.certificate').innerText()).includes('한국산업인력공단 API'));
+});
+await check('QA-10 file upload tab states and Sample B short resume gate', async page => {
+  await action(page, 'start').click();
+  await action(page, 'sample-short').click();
+  assert.equal(await page.locator('#resume-next').isDisabled(), true);
+  await page.locator('[data-action="input-mode"][data-id="file"]').click();
+  await page.locator('[data-action="demo-file"][data-id="hwp"]').click();
+  assert.ok((await page.locator('.file-error-box').innerText()).includes('PDF나 DOCX'));
+  await page.locator('[data-action="demo-file"][data-id="scan"]').click();
+  assert.ok((await page.locator('.file-error-box').innerText()).includes('글자를 읽지 못했어요'));
+  await page.locator('[data-action="demo-file"][data-id="oversize"]').click();
+  assert.ok((await page.locator('.file-error-box').innerText()).includes('5MB'));
+  await page.locator('[data-action="demo-file"][data-id="docx"]').click();
+  assert.equal(await page.locator('.file-done-banner').isVisible(), true);
+  assert.equal(await page.locator('#resume-next').isEnabled(), true);
+  await overflow(page);
+});
+await check('Real Korean PDF upload extracts unbroken Hangul and English via pdf.js', async (page, context) => {
+  const pdfPage = await context.newPage();
+  await pdfPage.setContent(`<!doctype html><html lang="ko"><body style="font-family:sans-serif">
+    <h1>이준호 | 백엔드 개발자</h1>
+    <p>Spring Boot와 Java로 대학생 중고 거래 서비스를 개발했습니다.</p>
+    <p>REST API를 설계하고 MySQL로 데이터를 관리했습니다.</p>
+  </body></html>`);
+  const pdfBuffer = await pdfPage.pdf({ format: 'A4' });
+  await pdfPage.close();
+
+  await action(page, 'start').click();
+  await page.locator('[data-action="input-mode"][data-id="file"]').click();
+  await page.locator('#resume-file').setInputFiles({
+    name: '이준호_실제_이력서.pdf',
+    mimeType: 'application/pdf',
+    buffer: pdfBuffer,
+  });
+  await page.locator('.file-done-banner').waitFor({ timeout: 10000 });
+  const extracted = await page.locator('#resume-input').inputValue();
+  assert.ok(extracted.includes('이준호'), `Expected Hangul name, got: ${extracted}`);
+  assert.ok(extracted.includes('백엔드'), `Expected Hangul role, got: ${extracted}`);
+  assert.ok(extracted.includes('Spring Boot'), `Expected English stack, got: ${extracted}`);
+  assert.ok(extracted.includes('대학생 중고 거래'), `Expected Hangul sentence, got: ${extracted}`);
+  assert.equal(extracted.includes('\uFFFD'), false);
+});
+await check('QA-13 11-requirement job prioritizes 필수 first and lazily expands 11th', async page => {
+  await action(page, 'start').click();
+  await action(page, 'sample').click();
+  await action(page, 'resume-next').click();
+  await ensureSampleJobs(page);
+  await page.locator('[data-action="job"][data-id="loop"]').click();
+  await action(page, 'select-job').click();
+  await screen(page, 'results');
+  assert.equal(await page.locator('.requirement-card').count(), 10);
+  assert.equal(await page.locator('#req-prefer-early').count(), 1);
+  assert.equal(await page.locator('#req-design-sys').count(), 0);
+  await action(page, 'more-results').click();
+  assert.equal(await page.locator('.requirement-card').count(), 11);
+  assert.equal(await page.locator('#req-design-sys').count(), 1);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'req-design-sys');
+});
+await check('QA-15 empty Seoul job guides paste and pasted tech job matches keywords', async page => {
+  await action(page, 'start').click();
+  await action(page, 'sample').click();
+  await action(page, 'resume-next').click();
+  await ensureSampleJobs(page);
+  await page.locator('[data-action="job"][data-id="orot"]').click();
+  assert.ok((await page.locator('dialog').innerText()).includes('자격요건은 공고 원문에서 확인해 주세요'));
+  await action(page, 'paste-job-for').click();
+  await page.locator('#job-paste').fill('자격요건\nSpring Boot 기반 백엔드 개발 경험\n우대사항\n정보처리기사 자격 보유');
+  await action(page, 'confirm-paste').click();
+  await screen(page, 'results');
+  assert.equal(await page.locator('.sidebar-card h2').innerText(), '데이터 엔지니어');
+  assert.equal(await page.locator('.requirement-card .badge.met').count(), 1);
+  assert.equal(await page.locator('.requirement-card .badge.gap').count(), 1);
+  assert.equal(await page.locator('.certificate').count(), 1);
+});
+await check('QA simulation mode covers QA-05, QA-06, QA-07, QA-14 and draft failure', async page => {
+  await action(page, 'qa-panel').click();
+  await page.locator('#qa-no-evidence').check();
+  await page.locator('#qa-analysis-fail').check();
+  await page.locator('#qa-draft-fail').check();
+  await page.locator('#qa-rocket-closed').check();
+  await page.locator('input[name="qa-cert"][value="fail"]').check();
+  await action(page, 'qa-apply').click();
+  assert.equal(await page.locator('.qa-active-bar').isVisible(), true);
+  assert.ok((await page.locator('[data-action="job"][data-id="moa"] .deadline').innerText()).includes('마감'));
+  await demo(page);
+  assert.ok((await page.locator('.state-card').innerText()).includes('분석을 끝내지 못했어요'));
+  await action(page, 'retry-analysis').click();
+  await screen(page, 'results');
+  assert.equal(await page.locator('.result-summary [data-id="충족"] strong').innerText(), '3');
+  assert.equal(await page.locator('.result-summary [data-id="확인 필요"] strong').innerText(), '1');
+  assert.ok((await page.locator('.certificate.cert-fail').innerText()).includes('시험 일정을 불러오지 못했어요'));
+  await action(page, 'retry-cert').click();
+  assert.ok((await page.locator('.certificate').innerText()).includes('정보처리기사'));
+  await page.locator('#req-test [data-action="gap"]').click();
+  await page.locator('#gap-answer').fill('JUnit5로 단위 테스트를 작성했습니다.');
+  await action(page, 'create-draft').click();
+  assert.ok((await page.locator('#draft-area').innerText()).includes('문장을 만들지 못했어요'));
+  await action(page, 'retry-draft').click();
+  assert.equal(await page.locator('#use-draft').isVisible(), true);
+  await action(page, 'close').click();
+  await action(page, 'qa-reset').click();
+  assert.equal(await page.locator('.qa-active-bar').count(), 0);
+});
+await check('Tablet home filter keeps single matching job visible', async page => {
+  await page.locator('[data-action="filter-job"][data-id="프론트엔드"]').click();
+  assert.equal(await page.locator('.home-jobs .job-card:visible').count(), 1);
+  await overflow(page);
+}, { width: 900, height: 900 });
+await check('199/200 character boundary and PII masking', async page => {
+  await action(page, 'start').click();
+  await page.locator('#resume-input').fill('가'.repeat(199));
+  assert.equal(await page.locator('#resume-next').isDisabled(), true);
+  await page.locator('#resume-input').fill('가'.repeat(200));
+  assert.equal(await page.locator('#resume-next').isEnabled(), true);
+  await action(page, 'sample').click();
+  assert.ok((await page.locator('#resume-hint').innerText()).includes('준비'));
+  assert.equal(await page.locator('#resume-count').evaluate(el => el.classList.contains('ready')), true);
+  await shot(page, 'desktop-resume');
+  const text = await page.locator('#resume-input').inputValue();
+  await page.locator('#resume-input').fill(`${text}\n010-1234-5678\nwriter@example.com`);
+  await action(page, 'resume-next').click();
+  assert.equal((await page.locator('dialog').innerText()).includes('010-1234-5678'), false);
+  await action(page, 'mask-continue').click();
+  await screen(page, 'jobs');
+  await ensureSampleJobs(page);
+  await shot(page, 'desktop-jobs');
+  await page.locator('[data-action="job"][data-id="moa"]').click();
+  await action(page, 'select-job').click();
+  await screen(page, 'results');
+  assert.equal(await page.locator('.requirement-card').count(), 6);
+  await action(page, 'view-resume').click();
+  assert.equal((await page.locator('dialog').innerText()).includes('010-1234-5678'), false);
+});
+await check('Draft close, explicit confirmation, stale result and reanalysis', async page => {
+  await demo(page);
+  await shot(page, 'desktop-results');
+  const answer = '기능별 브랜치를 만들고 PR 리뷰로 팀원과 협업했습니다.';
+  await page.locator('#req-git [data-action="gap"]').click();
+  await page.locator('#gap-answer').fill(answer);
+  await action(page, 'create-draft').click();
+  await shot(page, 'desktop-gap');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('dialog').isVisible(), false);
+  assert.equal(await page.locator('#req-git [data-action="gap"]').evaluate(el => el === document.activeElement), true);
+  await action(page, 'view-resume').click();
+  assert.equal((await page.locator('dialog').innerText()).includes(answer), false);
+  await action(page, 'close').click();
+  await page.locator('#req-git [data-action="gap"]').click();
+  await page.locator('#gap-answer').fill(answer);
+  await action(page, 'create-draft').click();
+  await action(page, 'use-draft').click();
+  assert.equal(await page.locator('.stale').isVisible(), true);
+  assert.equal((await page.locator('.paragraph-text').allTextContents()).join('\n\n').includes(answer), false, 'Comparison remains bound to analyzed resume');
+  assert.ok((await page.locator('#req-git').innerText()).includes('보완함'));
+  assert.ok((await page.locator('#req-git .badge').innerText()).includes('부족'));
+  await action(page, 'reanalyze').click();
+  await screen(page, 'results');
+  assert.ok((await page.locator('#req-git .badge').innerText()).includes('충족'));
+  assert.equal(await page.locator('.stale').count(), 0);
+  assert.equal((await page.locator('.paragraph-text').allTextContents()).join('\n\n').includes(answer), true);
+});
+await check('Pasted job survives resume flow and expands remaining requirements', async page => {
+  await action(page, 'jobs').click();
+  await action(page, 'paste-job').click();
+  await page.locator('#job-paste').fill(Array.from({ length: 12 }, (_, i) => `기술 ${i + 1} 활용 경험`).join('\n'));
+  await action(page, 'confirm-paste').click();
+  await screen(page, 'resume');
+  await action(page, 'sample').click();
+  await action(page, 'resume-next').click();
+  await action(page, 'continue-custom').click();
+  await screen(page, 'results');
+  assert.equal(await page.locator('.requirement-card').count(), 10);
+  await action(page, 'more-results').click();
+  assert.equal(await page.locator('.requirement-card').count(), 12);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'req-custom-10');
+  assert.equal(await page.locator('.requirement-card .badge.unknown').count(), 12);
+});
+await check('Search empty state and reset', async page => {
+  await action(page, 'jobs').click();
+  await ensureSampleJobs(page);
+  await page.locator('#job-search').fill('존재하지않는회사');
+  assert.equal(await action(page, 'reset-filters').isVisible(), true);
+  await action(page, 'reset-filters').click();
+  assert.equal(await page.locator('.job-card').count(), 5);
+});
+await check('Canceled analysis preserves correct prior job on browser Back', async page => {
+  await demo(page);
+  await action(page, 'jobs').click();
+  await ensureSampleJobs(page);
+  await page.locator('[data-action="job"][data-id="loop"]').click();
+  await action(page, 'select-job').click();
+  await screen(page, 'loading');
+  await action(page, 'cancel-analysis').click();
+  for (let i = 0; i < 3; i++) await page.goBack();
+  await screen(page, 'results');
+  assert.equal(await page.locator('.sidebar-card h2').innerText(), '백엔드 개발자');
+  assert.equal(await page.locator('.requirement-card').count(), 6);
+});
+await check('Record demo login, save and refresh clearing', async page => {
+  await demo(page);
+  await action(page, 'save').click();
+  await action(page, 'demo-login').click();
+  await action(page, 'records').click();
+  assert.equal(await page.locator('.saved-card').count(), 1);
+  await action(page, 'open-record').click();
+  await screen(page, 'results');
+  await page.reload();
+  await screen(page, 'home');
+  await action(page, 'start').click();
+  assert.equal(await page.locator('#resume-input').inputValue(), '');
+  await action(page, 'records').click();
+  assert.equal(await page.locator('.saved-card').count(), 0);
+});
+await check('Mobile full flow and screenshots', async page => {
+  await shot(page, 'mobile-home');
+  await overflow(page);
+  assert.equal(await page.locator('.bottom-nav').isVisible(), true);
+  await action(page, 'start').click();
+  await action(page, 'sample').click();
+  await shot(page, 'mobile-resume');
+  await overflow(page);
+  await action(page, 'resume-next').click();
+  await ensureSampleJobs(page);
+  await shot(page, 'mobile-jobs');
+  await overflow(page);
+  await page.locator('[data-action="job"][data-id="moa"]').click();
+  await action(page, 'select-job').click();
+  await screen(page, 'results');
+  await shot(page, 'mobile-results');
+  await overflow(page);
+  await page.locator('#req-git [data-action="gap"]').click();
+  await page.locator('#gap-answer').fill('브랜치와 PR로 팀 프로젝트를 진행했습니다.');
+  await action(page, 'create-draft').click();
+  await shot(page, 'mobile-gap');
+  await overflow(page);
+  await action(page, 'use-draft').click();
+  assert.equal(await page.locator('.stale').isVisible(), true);
+}, { width: 390, height: 844 });
+await check('320px layouts, all primary screens', async page => {
+  await overflow(page);
+  await action(page, 'start').click(); await overflow(page);
+  await action(page, 'sample').click();
+  await action(page, 'resume-next').click(); await overflow(page);
+  await ensureSampleJobs(page);
+  await page.locator('[data-action="job"][data-id="moa"]').click(); await overflow(page);
+  await action(page, 'select-job').click();
+  await screen(page, 'results'); await overflow(page);
+}, { width: 320, height: 740 });
+await check('Standalone HTML works from disk offline', async (page, context) => {
+  await context.setOffline(true);
+  await page.goto(pathToFileURL(resolve(root, 'index.html')).href);
+  await screen(page, 'home');
+  await demo(page);
+  assert.equal(await page.locator('.requirement-card').count(), 6);
+});
+await check('Desktop paragraph linkage, verdict highlights, filters and focus', async page => {
+  await demo(page);
+  const left = await page.locator('#resume-panel').boundingBox();
+  const right = await page.locator('#requirements-panel').boundingBox();
+  assert.ok(left.x + left.width <= right.x, 'Resume and requirements appear side by side');
+  assert.equal((await page.locator('.paragraph-text').allTextContents()).join('\n\n'), SAMPLE_RESUME);
+  assert.equal(await page.locator('.resume-mark.active.met').count(), 1);
+  await page.locator('#req-test [data-action="reveal-evidence"]').click();
+  assert.equal(await page.locator('.resume-mark.active.partial').count(), 1);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'paragraph-3');
+  await page.locator('.comparison-filters [data-action="filter-result"][data-id="부분"]').click();
+  await page.locator('[data-action="show-requirement"][data-id="spring"]').click();
+  assert.equal(await page.locator('[data-action="filter-result"][data-id="전체"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'req-spring');
+  await page.locator('.result-summary [data-action="filter-result"][data-id="부족"]').click();
+  assert.equal(await page.locator('.requirement-card').count(), 2);
+  assert.equal(await page.locator('.result-summary [data-action="filter-result"][data-id="부족"]').getAttribute('aria-pressed'), 'true');
+  await page.locator('.result-summary [data-action="filter-result"][data-id="부족"]').click();
+  assert.equal(await page.locator('.requirement-card').count(), 6);
+  await page.locator('#req-git .requirement-select').click();
+  assert.equal(await page.locator('.resume-mark.active').count(), 0);
+  assert.ok((await page.locator('.comparison-context').innerText()).includes('근거 문단이 없어요'));
+  await page.locator('#req-test [data-action="reveal-evidence"]').click();
+  await page.locator('#comparison-root').scrollIntoViewIfNeeded();
+  await page.locator('#toast.visible').waitFor({ state: 'hidden' });
+  await shot(page, 'desktop-comparison');
+  await page.locator('#comparison-root').screenshot({ path: resolve(out, 'desktop-comparison-detail.png') });
+});
+await check('Multiple paragraph matches and untrusted resume text', async page => {
+  const text = `${SAMPLE_RESUME}\n\nSpring Boot로 웹 서비스를 운영했습니다.\n\n<img src=x onerror="window.injected=true">`;
+  await action(page, 'start').click();
+  await page.locator('#resume-input').fill(text);
+  await action(page, 'resume-next').click();
+  await ensureSampleJobs(page);
+  await page.locator('[data-action="job"][data-id="moa"]').click();
+  await action(page, 'select-job').click();
+  await screen(page, 'results');
+  const links = page.locator('#req-spring [data-action="reveal-evidence"]');
+  assert.equal(await links.count(), 2);
+  await links.last().click();
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'paragraph-6');
+  assert.equal(await page.locator('.resume-mark.active.met').count(), 2);
+  assert.equal(await page.locator('#resume-document img').count(), 0);
+  assert.equal(await page.evaluate(() => window.injected), undefined);
+  assert.equal((await page.locator('.paragraph-text').allTextContents()).join('\n\n'), text);
+});
+await check('Mobile reciprocal links and independent panel scroll positions', async page => {
+  await demo(page);
+  assert.equal(await page.locator('#resume-panel').isVisible(), false);
+  await page.locator('#req-test [data-action="reveal-evidence"]').click();
+  assert.equal(await page.locator('#resume-panel').isVisible(), true);
+  assert.equal(await page.locator('#requirements-panel').isVisible(), false);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'paragraph-3');
+  await page.locator('#comparison-root').screenshot({ path: resolve(out, 'mobile-resume-comparison.png') });
+  await page.locator('#resume-document').evaluate(element => { element.scrollTop = element.scrollHeight; });
+  const scroll = await page.locator('#resume-document').evaluate(element => element.scrollTop);
+  await page.locator('[data-action="compare-panel"][data-id="requirements"]').click();
+  await page.locator('[data-action="compare-panel"][data-id="resume"]').click();
+  assert.equal(await page.locator('#resume-document').evaluate(element => element.scrollTop), scroll);
+  await page.locator('[data-action="show-requirement"][data-id="test"]').click();
+  assert.equal(await page.locator('#requirements-panel').isVisible(), true);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'req-test');
+  await shot(page, 'mobile-requirements-comparison');
+  await overflow(page);
+}, { width: 390, height: 844 });
+await check('Comparison responsiveness at 320, 768, 1024 and 1440 pixels', async page => {
+  await demo(page);
+  for (const width of [320, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await overflow(page);
+    if (width < 768) {
+      await page.locator('[data-action="compare-panel"][data-id="resume"]').click();
+      await overflow(page);
+    } else {
+      assert.equal(await page.locator('#resume-panel').isVisible(), true);
+      assert.equal(await page.locator('#requirements-panel').isVisible(), true);
+      const boxes = await Promise.all(['#resume-panel', '#requirements-panel'].map(selector => page.locator(selector).boundingBox()));
+      assert.ok(boxes[0].x + boxes[0].width <= boxes[1].x);
+    }
+  }
+});
+await browser.close();
+await writeFile(resolve(out, 'browser-report.json'), JSON.stringify(report, null, 2));
+console.log(`${report.filter(r => r.status === 'PASS').length}/${report.length} browser scenarios passed`);
+if (report.some(r => r.status === 'FAIL')) process.exitCode = 1;

@@ -1,0 +1,22 @@
+{
+  "name": "gonggofit-concept",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/serve.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:e2e": "node tests/browser.mjs",
+    "snapshot": "node --env-file=.env scripts/fetch-snapshot.mjs",
+    "test:pages": "node tests/pages.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "@tabler/icons": "^3.35.0",
+    "esbuild": "^0.25.0"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^6.5.438"
+  }
+}

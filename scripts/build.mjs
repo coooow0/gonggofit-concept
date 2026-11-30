@@ -1,0 +1,17 @@
+import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
+import { build } from 'esbuild';
+import { fileURLToPath } from 'node:url';
+import { resolve, dirname } from 'node:path';
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const names = ['brackets', 'check', 'plus', 'x', 'minus', 'search', 'file-text', 'shield-check', 'sparkles', 'chevron-down', 'chevron-left', 'chevron-right', 'external-link', 'layout-grid', 'bookmark', 'copy', 'checklist', 'pencil', 'info-circle', 'calendar-event', 'code', 'brand-git', 'menu-2', 'circle-check', 'circle-dashed', 'alert-circle', 'file-upload', 'lock', 'refresh', 'arrow-up-right'];
+const icons = Object.fromEntries(await Promise.all(names.map(async name => [name, (await readFile(resolve(root, `node_modules/@tabler/icons/icons/outline/${name}.svg`), 'utf8')).replace(/width="24" height="24"/, 'width="24" height="24" aria-hidden="true" focusable="false"')])));
+const bundle = await build({ entryPoints: [resolve(root, 'src/app.js')], bundle: true, write: false, format: 'iife', minify: true, define: { __ICONS__: JSON.stringify(icons) } });
+const font = await readFile(resolve(root, 'assets/GonggofitUI.woff2'));
+const css = (await Promise.all(['styles.css', 'comparison.css'].map(name => readFile(resolve(root, name), 'utf8')))).join('\n').replace('FONT_DATA', `data:font/woff2;base64,${font.toString('base64')}`);
+const html = (await readFile(resolve(root, 'index.template.html'), 'utf8')).replace('/* STYLES */', () => css).replace('/* APP */', () => bundle.outputFiles[0].text.replace(/<\/script/gi, '<\\/script'));
+await writeFile(resolve(root, 'index.html'), html);
+await mkdir(resolve(root, 'dist'), { recursive: true });
+await writeFile(resolve(root, 'dist/index.html'), html);
+await copyFile(resolve(root, 'assets/PRETENDARD-LICENSE'), resolve(root, 'dist/PRETENDARD-LICENSE'));
+await copyFile(resolve(root, 'node_modules/@tabler/icons/LICENSE'), resolve(root, 'dist/TABLER-LICENSE'));
+console.log(`Built standalone index.html (${Math.round(Buffer.byteLength(html) / 1024)} KB); no runtime network requests.`);

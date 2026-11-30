@@ -1,0 +1,66 @@
+{
+  "live": false,
+  "name": "정보처리기사",
+  "jmCd": "1320",
+  "nextYearPublished": false,
+  "featured": {
+    "implYy": "2026",
+    "implSeq": 3,
+    "description": "국가기술자격 기사 (2026년도 제3회)",
+    "docRegStart": "2026.07.20",
+    "docRegEnd": "2026.07.23",
+    "docExamStart": "2026.08.07",
+    "docExamEnd": "2026.09.01",
+    "pracRegStart": "2026.09.21",
+    "pracRegEnd": "2026.10.19",
+    "pracExamStart": "2026.10.24",
+    "pracPass": "2026.12.11",
+    "rawEnd": "20261211"
+  },
+  "items": [
+    {
+      "implYy": "2026",
+      "implSeq": 1,
+      "description": "국가기술자격 기사 (2026년도 제1회)",
+      "docRegStart": "2026.01.12",
+      "docRegEnd": "2026.01.15",
+      "docExamStart": "2026.01.30",
+      "docExamEnd": "2026.03.03",
+      "pracRegStart": "2026.03.23",
+      "pracRegEnd": "2026.04.13",
+      "pracExamStart": "2026.04.18",
+      "pracPass": "2026.06.05",
+      "rawEnd": "20260605"
+    },
+    {
+      "implYy": "2026",
+      "implSeq": 2,
+      "description": "국가기술자격 기사 (2026년도 제2회)",
+      "docRegStart": "2026.04.20",
+      "docRegEnd": "2026.04.23",
+      "docExamStart": "2026.05.09",
+      "docExamEnd": "2026.05.29",
+      "pracRegStart": "2026.06.22",
+      "pracRegEnd": "2026.07.13",
+      "pracExamStart": "2026.07.18",
+      "pracPass": "2026.09.04",
+      "rawEnd": "20260904"
+    },
+    {
+      "implYy": "2026",
+      "implSeq": 3,
+      "description": "국가기술자격 기사 (2026년도 제3회)",
+      "docRegStart": "2026.07.20",
+      "docRegEnd": "2026.07.23",
+      "docExamStart": "2026.08.07",
+      "docExamEnd": "2026.09.01",
+      "pracRegStart": "2026.09.21",
+      "pracRegEnd": "2026.10.19",
+      "pracExamStart": "2026.10.24",
+      "pracPass": "2026.12.11",
+      "rawEnd": "20261211"
+    }
+  ],
+  "snapshot": true,
+  "date": "2026-12-01"
+}
