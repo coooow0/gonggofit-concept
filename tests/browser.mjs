@@ -32,6 +32,23 @@ async function check(name, fn, viewport = { width: 1440, height: 1000 }) {
   } finally { await context.close(); }
 }
 async function demo(page) { await action(page, 'demo').click(); await screen(page, 'results'); }
+// 스크롤 컨테이너의 scrollTop 을 매 프레임 기록한다. trigger 를 실행하고 이동이 끝날 때까지(최대 1.5초) 모은 값을 돌려준다.
+async function sampleScrollTop(page, selector, trigger) {
+  await page.evaluate(sel => {
+    window.__scrollSamples = [];
+    window.__scrollSamplingDone = false;
+    const start = performance.now();
+    const tick = () => {
+      window.__scrollSamples.push(document.querySelector(sel)?.scrollTop ?? 0);
+      if (performance.now() - start < 1500) requestAnimationFrame(tick);
+      else window.__scrollSamplingDone = true;
+    };
+    requestAnimationFrame(tick);
+  }, selector);
+  await trigger();
+  await page.waitForFunction(() => window.__scrollSamplingDone);
+  return page.evaluate(() => window.__scrollSamples);
+}
 async function overflow(page) { assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal overflow'); }
 async function ensureSampleJobs(page) {
   const sampleTab = page.locator('[data-action="job-source"][data-id="sample"]');
@@ -348,6 +365,36 @@ await check('Desktop paragraph linkage, verdict highlights, filters and focus', 
   await page.locator('#toast.visible').waitFor({ state: 'hidden' });
   await shot(page, 'desktop-comparison');
   await page.locator('#comparison-root').screenshot({ path: resolve(out, 'desktop-comparison-detail.png') });
+});
+await check('Paragraph link glides the resume panel smoothly and honors reduced motion', async page => {
+  await demo(page);
+  const toBottom = selector => page.locator(selector).evaluate(element => { element.scrollTop = element.scrollHeight; });
+  const distinct = samples => new Set(samples).size;
+  const paragraphInView = () => page.evaluate(() => {
+    const panel = document.querySelector('#resume-document').getBoundingClientRect();
+    const paragraph = document.querySelector('#paragraph-3').getBoundingClientRect();
+    return paragraph.top >= panel.top - 1 && paragraph.bottom <= panel.bottom + 1;
+  });
+
+  // 움직임 줄이기(테스트 기본값): 중간 단계 없이 한 번에 도착
+  await toBottom('#resume-document');
+  const jumped = await sampleScrollTop(page, '#resume-document', () => page.locator('#req-test [data-action="reveal-evidence"]').click());
+  assert.ok(distinct(jumped) <= 2, `reduced motion should jump, saw ${distinct(jumped)} distinct positions`);
+  assert.equal(await paragraphInView(), true, 'paragraph visible after reduced-motion jump');
+
+  // 움직임 줄이기 해제: 요건 → 이력서 문단으로 미끄러지듯 이동
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await toBottom('#resume-document');
+  const glided = await sampleScrollTop(page, '#resume-document', () => page.locator('#req-test [data-action="reveal-evidence"]').click());
+  assert.ok(distinct(glided) >= 3, `expected a smooth glide, saw ${distinct(glided)} distinct positions`);
+  assert.equal(await paragraphInView(), true, 'paragraph visible after glide');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'paragraph-3');
+
+  // 반대 방향(문단 → 요건 카드)도 같은 방식
+  await toBottom('#requirements-scroll');
+  const back = await sampleScrollTop(page, '#requirements-scroll', () => page.locator('[data-action="show-requirement"][data-id="spring"]').first().click());
+  assert.ok(distinct(back) >= 3, `expected the requirement list to glide too, saw ${distinct(back)} distinct positions`);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'req-spring');
 });
 await check('Multiple paragraph matches and untrusted resume text', async page => {
   const text = `${SAMPLE_RESUME}\n\nSpring Boot로 웹 서비스를 운영했습니다.\n\n<img src=x onerror="window.injected=true">`;

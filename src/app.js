@@ -65,6 +65,17 @@ function renderComparison(patch = {}) {
   window.scrollTo({ top: scrollY, behavior: 'instant' });
 }
 
+const GLIDE_PADDING = 18; // .document-scroll·.requirements-scroll 의 scroll-padding-block 과 같은 값
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// 패널 안에서만 부드럽게 미끄러져 간다. 페이지 전체가 같이 움직이지 않도록 컨테이너만 스크롤하고,
+// 시스템의 ‘움직임 줄이기’ 설정이 켜져 있으면 곧바로 도착한다.
+function glideTo(container, target) {
+  if (!container?.getClientRects().length || !target || !container.contains(target)) return;
+  const top = target.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop - GLIDE_PADDING;
+  container.scrollTo({ top: Math.max(0, top), behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+}
+
 function revealEvidence(element) {
   const requirement = state.analysis.find(item => item.id === element.dataset.id);
   if (!requirement) return;
@@ -74,7 +85,8 @@ function revealEvidence(element) {
   const card = document.getElementById(`req-${requirement.id}`);
   if (card?.getClientRects().length) card.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   const target = document.getElementById(paragraph?.id || 'resume-panel-title');
-  target?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  document.getElementById('resume-panel')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  glideTo(document.getElementById('resume-document'), target);
   target?.focus({ preventScroll: true });
 }
 
@@ -84,7 +96,8 @@ function showRequirement(element) {
   const resetFilter = state.resultFilter !== '전체' && state.resultFilter !== requirement.verdict;
   renderComparison({ activeRequirementId: requirement.id, comparisonPanel: 'requirements', ...(resetFilter ? { resultFilter: '전체' } : {}), showAll: true });
   const target = document.getElementById(`req-${requirement.id}`);
-  target?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  document.getElementById('requirements-panel')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  glideTo(document.getElementById('requirements-scroll'), target);
   target?.focus({ preventScroll: true });
   if (resetFilter) notify('연결된 요건을 보여주기 위해 전체 필터로 바꿨어요.');
 }
