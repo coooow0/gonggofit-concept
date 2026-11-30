@@ -69,7 +69,7 @@ node scripts/check-posting.mjs demo/posting-paste.txt   # 붙여넣을 공고가
 
 ## 배포와 매일 수집
 
-배포 없이도 발표할 수 있습니다(`index.html` 더블클릭 또는 `npm start`). 링크로 공유하고 싶을 때만 GitHub Pages에 올립니다. Pages는 서버가 없어서 `api/…` 대신 매일 수집해 둔 `data/latest/*.json`을 읽고, 화면에는 ‘실시간’ 대신 ‘12/1 수집’처럼 표시합니다.
+배포 없이도 발표할 수 있습니다(`index.html` 더블클릭 또는 `npm start`). 링크로 공유하고 싶을 때를 위해 GitHub Pages에 올려 두었습니다: https://coooow0.github.io/gonggofit-concept/ Pages는 서버가 없어서 `api/…` 대신 매일 수집해 둔 `data/latest/*.json`을 읽고, 화면에는 ‘실시간’ 대신 ‘12/1 수집’처럼 표시합니다.
 
 ```sh
 npm run snapshot        # 로컬에서 한 번 수집 → data/ 에 저장 (.env 필요)
@@ -77,7 +77,7 @@ npm run build && node scripts/build-pages.mjs   # site/ 만들기 (배포할 폴
 npm run test:pages      # 서버 없는 하위 경로에서 뜨는지 확인
 ```
 
-GitHub에서 할 일(아직 하지 않았습니다):
+다른 저장소에 같은 방식으로 올리는 순서(이 저장소는 2026-12-01에 이 순서로 올렸습니다):
 
 1. 폴더에서 `git init` 후 `git status`, `git check-ignore .env`로 `.env`가 올라가지 않는지 먼저 확인합니다.
 2. GitHub에 빈 저장소를 만들고, Settings → Pages → Source를 **GitHub Actions**로 바꾸고, Settings → Secrets and variables → Actions에 `DATA_GO_KR_KEY`(공공데이터포털 인증키)를 추가합니다.
@@ -86,8 +86,9 @@ GitHub에서 할 일(아직 하지 않았습니다):
 
 주의할 점:
 
-- 워크플로는 로컬에서 실행해 보지 못했고 문법만 확인했습니다.
-- 공공데이터포털 API가 해외 IP 요청을 막으면 GitHub 서버에서 수집이 실패할 수 있습니다. 이 경우 배포는 이전 데이터로 계속되고, 수집만 본인 컴퓨터에서 `npm run snapshot` 후 올려야 합니다.
+- 2026-12-01 수동 실행(workflow_dispatch)에서 수집과 배포가 모두 성공했습니다. 공공데이터포털이 GitHub 서버(해외 IP)의 요청을 받아 준 것이지만, 앞으로도 그렇다는 보장은 없습니다. 막히면 배포는 이전 데이터로 계속되고, 수집만 본인 컴퓨터에서 `npm run snapshot` 후 올려야 합니다.
+- 같은 날짜의 파일은 덮어씁니다. 매일 수집은 워크플로가 커밋하므로, 로컬에서 올리기 전에 `git pull --rebase`를 하고, 그날 워크플로가 이미 돌았다면 로컬 `npm run snapshot` 결과는 올리지 마세요.
+- 날짜별로 쌓이는 건 예약 실행(매일 06:00 한국 시간)이 시작된 뒤부터입니다. 2026-12-01에는 하루치만 있습니다.
 - 무료 계정의 Pages는 공개 저장소가 필요할 수 있습니다. 이 저장소는 `.gitignore`로 `service-plan.md`, `design.md`, `artifacts/`를 올리지 않습니다.
 - 수집한 공고 데이터를 공개 저장소에 쌓아도 되는지(이용허락범위·출처표시)는 확인하지 않았습니다.
 - 예약 실행은 지연되거나 오래 쓰지 않은 저장소에서 멈출 수 있습니다. 며칠 뒤 Actions 탭에서 매일 실행되는지 확인하세요.
@@ -95,7 +96,7 @@ GitHub에서 할 일(아직 하지 않았습니다):
 ## 검증 결과
 
 - 단위 테스트 47/47 통과(2026-12-01 실행): 핵심 규칙, 문단 연결, 공고문 파서(`tests/parser.test.mjs`), 매일 수집(`tests/snapshot.test.mjs`), 표시 문구. `domain.js` 줄 100%·분기 91.21%, `evidence.js`·`snapshot.mjs` 줄/분기 100%, `alio.mjs`(공공데이터 조회·정규화) 줄 73.63%입니다.
-- `npm run test:pages` 통과: 서버 없이 하위 경로(`/저장소이름/`)에 올린 상태에서 수집 표기, 공고 목록, 시험 일정, PDF 추출을 확인했습니다. 실제 GitHub Pages에서는 확인하지 못했습니다.
+- `npm run test:pages` 통과: 서버 없이 하위 경로(`/저장소이름/`)에 올린 상태에서 수집 표기, 공고 목록, 시험 일정, PDF 추출을 확인했습니다. 2026-12-01에는 배포된 주소(`PAGES_URL=https://coooow0.github.io/gonggofit-concept/ npm run test:pages`)에서도 같은 항목이 통과했습니다.
 - Chromium 브라우저 시나리오 21/21 통과(2026-12-01 `npm start` 상태에서 재실행, 결과는 `artifacts/browser-report.json`). 199/200자 경계, 개인정보 가리기, 초안 닫기/확정, 재분석, 직접 입력 공고 유지, 검색 0건, 분석 취소 후 공고/결과 일치, 기록 체험, 새로고침 초기화, 320px/390px 레이아웃, 오프라인 파일 실행, 양방향 근거 연결, 판정 강조, 여러 문단 매칭, 모바일 패널별 스크롤 유지, 768px/1024px/1440px 비교 배치, 실시간 공고·시험 일정 API, 한글 PDF 추출(pdf.js), 요건 11개 접기와 펼치기, 서울시 형식 빈 공고 안내, QA 시연 모드(QA-05·06·07·14)를 확인했습니다. 실시간 API 시나리오는 네트워크와 인증키가 있어야 통과합니다.
 - 기존 홈 기준 Lighthouse 모바일 자동 검사: 성능 99, 접근성 100, 권장사항 100. LCP 1.7초, CLS 0. 로컬 환경에서 측정한 값으로 실제 기기 성능 보장은 아닙니다.
 - 자세한 결과는 `artifacts/browser-report.json`, `artifacts/lighthouse.json`에 있습니다.
