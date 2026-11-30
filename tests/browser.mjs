@@ -389,6 +389,56 @@ await check('Standalone HTML works from disk offline', async (page, context) => 
   await demo(page);
   assert.equal(await page.locator('.requirement-card').count(), 6);
 });
+// 서브셋 웹폰트(Gonggofit UI)에 없는 글자는 에러 없이 시스템 폰트로 바뀌어 한 화면에 서체가 섞인다.
+// 오프라인 파일의 모든 시연 화면에서 시스템 폰트로 그려진 글자가 없는지 CDP 로 확인한다.
+// 새 한글 문구를 넣었는데 실패하면: python scripts/subset-font.py (README ‘서체와 아이콘’ 참고)
+await check('No text falls back from the subset web font on any sample screen', async (page, context) => {
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('DOM.enable');
+  await cdp.send('CSS.enable');
+  const leaks = [];
+  const scan = async (label, scope = 'body') => {
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(sel => {
+      document.querySelectorAll(`${sel}, ${sel} *`).forEach(element => {
+        if ([...element.childNodes].some(node => node.nodeType === 3 && node.textContent.trim())) element.setAttribute('data-font-scan', '');
+      });
+    }, scope);
+    const { root: doc } = await cdp.send('DOM.getDocument', { depth: 0 });
+    const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: doc.nodeId, selector: '[data-font-scan]' });
+    for (const nodeId of nodeIds) {
+      const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+      for (const font of fonts.filter(item => !item.isCustomFont)) {
+        const { outerHTML } = await cdp.send('DOM.getOuterHTML', { nodeId });
+        leaks.push(`[${label}] ${font.familyName} ${font.glyphCount}자: ${outerHTML.replace(/<[^>]+>/g, '').trim().slice(0, 40)}`);
+      }
+    }
+  };
+  await page.goto(pathToFileURL(resolve(root, 'index.html')).href);
+  await screen(page, 'home');
+  await scan('홈');
+  await demo(page);
+  await scan('결과·모아랩');
+  await page.goto(pathToFileURL(resolve(root, 'index.html')).href);
+  await action(page, 'start').click();
+  await action(page, 'sample').click();
+  await scan('이력서 입력');
+  await action(page, 'resume-next').click();
+  await screen(page, 'jobs');
+  await scan('공고 목록');
+  for (const id of ['moa', 'loop', 'forest', 'orot', 'dayone']) {
+    await page.locator(`[data-action="job"][data-id="${id}"]`).click();
+    await page.locator('dialog[open]').waitFor();
+    await scan(`공고 상세·${id}`, 'dialog[open]');
+    if (id === 'orot') { await page.locator('dialog[open] [data-action="close"]').first().click(); continue; }
+    await page.locator('dialog[open] [data-action="select-job"]').click();
+    await screen(page, 'results');
+    await scan(`결과·${id}`, 'main');
+    await action(page, 'jobs').click();
+    await screen(page, 'jobs');
+  }
+  assert.deepEqual(leaks.slice(0, 8), [], `시스템 폰트로 그려진 곳 ${leaks.length}군데 (서브셋 폰트에 없는 글자)`);
+});
 await check('Desktop paragraph linkage, verdict highlights, filters and focus', async page => {
   await demo(page);
   const left = await page.locator('#resume-panel').boundingBox();

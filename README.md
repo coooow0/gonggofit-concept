@@ -100,7 +100,7 @@ npm run test:pages      # 서버 없는 하위 경로에서 뜨는지 확인
 
 - 단위 테스트 57/57 통과(2026-12-01 실행): 핵심 규칙, 문단 연결, 공고문 파서(`tests/parser.test.mjs`), 매일 수집(`tests/snapshot.test.mjs`), 예시 데이터(`tests/sample-data.test.mjs`), 표시 문구. `domain.js` 줄 100%·분기 91.21%, `evidence.js`·`snapshot.mjs` 줄/분기 100%, `alio.mjs`(공공데이터 조회·정규화) 줄 73.63%입니다.
 - `npm run test:pages` 통과: 서버 없이 하위 경로(`/저장소이름/`)에 올린 상태에서 수집 표기, 공고 목록, 시험 일정, PDF 추출을 확인했습니다. 2026-12-01에는 배포된 주소(`PAGES_URL=https://coooow0.github.io/gonggofit-concept/ npm run test:pages`)에서도 같은 항목이 통과했습니다.
-- Chromium 브라우저 시나리오 23/23 통과(2026-12-01 `npm start` 상태에서 재실행, 결과는 `artifacts/browser-report.json`). 199/200자 경계, 개인정보 가리기, 초안 닫기/확정, 재분석, 직접 입력 공고 유지, 검색 0건, 분석 취소 후 공고/결과 일치, 기록 체험, 새로고침 초기화, 320px/390px 레이아웃, 오프라인 파일 실행, 양방향 근거 연결, 판정 강조, 여러 문단 매칭, 모바일 패널별 스크롤 유지, 768px/1024px/1440px 비교 배치, 실시간 공고·시험 일정 API, 한글 PDF 추출(pdf.js), 요건 11개 접기와 펼치기, 서울시 형식 빈 공고 안내, QA 시연 모드(QA-05·06·07·14), 요건↔문단 링크의 부드러운 이동, 홈 미리보기 근거 칸의 부드러운 펼침·접힘과 ‘움직임 줄이기’ 설정 존중을 확인했습니다. 실시간 API 시나리오는 네트워크와 인증키가 있어야 통과합니다.
+- Chromium 브라우저 시나리오 24/24 통과(2026-12-01 `npm start` 상태에서 재실행, 결과는 `artifacts/browser-report.json`). 199/200자 경계, 개인정보 가리기, 초안 닫기/확정, 재분석, 직접 입력 공고 유지, 검색 0건, 분석 취소 후 공고/결과 일치, 기록 체험, 새로고침 초기화, 320px/390px 레이아웃, 오프라인 파일 실행, 양방향 근거 연결, 판정 강조, 여러 문단 매칭, 모바일 패널별 스크롤 유지, 768px/1024px/1440px 비교 배치, 실시간 공고·시험 일정 API, 한글 PDF 추출(pdf.js), 요건 11개 접기와 펼치기, 서울시 형식 빈 공고 안내, QA 시연 모드(QA-05·06·07·14), 요건↔문단 링크의 부드러운 이동, 홈 미리보기 근거 칸의 부드러운 펼침·접힘과 ‘움직임 줄이기’ 설정 존중, 모든 시연 화면에서 서브셋 폰트 밖 글자가 없음을 확인했습니다. 실시간 API 시나리오는 네트워크와 인증키가 있어야 통과합니다.
 - 기존 홈 기준 Lighthouse 모바일 자동 검사: 성능 99, 접근성 100, 권장사항 100. LCP 1.7초, CLS 0. 로컬 환경에서 측정한 값으로 실제 기기 성능 보장은 아닙니다.
 - 자세한 결과는 `artifacts/browser-report.json`, `artifacts/lighthouse.json`에 있습니다.
 - Advisor의 계획/최종 검토와 JavaScript·화면 코드·폰트 스크립트 검토를 반영했습니다.
@@ -109,7 +109,7 @@ npm run test:pages      # 서버 없는 하위 경로에서 뜨는지 확인
 
 Gonggofit UI는 Pretendard Variable의 화면용 서브셋이며 SIL Open Font License 1.1, Tabler Icons는 MIT 라이선스입니다. 각 라이선스는 `assets/PRETENDARD-LICENSE`, `TABLER-LICENSE`와 `dist/`에 포함되어 있습니다.
 
-서체 자산을 갱신할 때만 선택적으로 `scripts/subset-font.py`를 실행합니다. 별도 Python 환경에 `fonttools[woff]`가 필요하며, 일반 HTML 빌드에는 필요하지 않습니다.
+서브셋은 `src/*.js`와 `index.template.html`에 쓰인 글자만 담습니다(2026-12-01 다시 만들어 한글 음절 472자, 110KB). **새 한글 문구를 넣으면 `scripts/subset-font.py`를 다시 실행해야 합니다.** 빠뜨리면 에러 없이 그 글자만 시스템 폰트로 그려져 한 화면에 서체가 섞이고, `npm run test:e2e`의 ‘No text falls back from the subset web font’ 시나리오가 이를 잡습니다. 별도 Python 환경에 `fonttools`와 `brotli`가 필요하며(`python3 -m venv .venv && .venv/bin/pip install fonttools brotli`), 일반 HTML 빌드에는 필요하지 않습니다. 붙여넣은 이력서나 실시간 공고처럼 실행 중에 들어오는 글자는 서브셋에 없을 수 있어 시스템 폰트로 대체됩니다.
 
 ## 확정된 디자인과 문단 비교
 

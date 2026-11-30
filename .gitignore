@@ -8,3 +8,5 @@ artifacts/
 design.md
 service-plan.md
 tests/submission.mjs
+video/*
+!video/record-demo.mjs
