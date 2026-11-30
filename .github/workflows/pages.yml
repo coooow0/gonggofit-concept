@@ -1,0 +1,72 @@
+# 매일 아침 공고·시험 일정을 받아 data/ 에 쌓고(커밋), GitHub Pages 에 배포한다.
+# - 스냅샷 단계(snapshot)가 실패해도(API 장애 등) 배포는 이전 데이터로 계속 진행한다.
+# - 저장소 Secret DATA_GO_KR_KEY(공공데이터포털 인증키)가 필요하다. README 의 '배포' 참고.
+# - 기본 브랜치가 main 이라고 가정한다.
+name: pages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 21 * * *' # 매일 06:00 (한국 시간)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 공고·시험 일정 수집
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: node scripts/fetch-snapshot.mjs
+      - name: data/ 만 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "바뀐 데이터가 없습니다."
+            exit 0
+          fi
+          git commit -m "chore: $(TZ=Asia/Seoul date +%F) 공고 스냅샷"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+  deploy:
+    needs: snapshot
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/build-pages.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
