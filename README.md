@@ -70,6 +70,10 @@ node scripts/check-posting.mjs demo/posting-paste.txt   # 붙여넣을 공고가
 
 브라우저 검증은 설치된 Google Chrome을 사용합니다. `dist/index.html`은 빌드 시 생성되는 동일한 결과물입니다.
 
+### 시연 영상 녹화 (선택)
+
+`FFMPEG=<ffmpeg 경로> node video/record-demo.mjs` — 오프라인 `index.html`을 Chrome 스크린캐스트로 녹화해 `video/gonggofit-demo.mp4`(1920×1080, 약 64초)와 각 장면이 영상의 몇 초에 일어나는지 적은 `video/cue-sheet.json`을 만듭니다. 마우스 커서와 클릭 표시는 녹화 스크립트만 그려 넣고 앱에는 들어가지 않습니다. 클릭 좌표가 가려져 있거나 최종 결과(충족 4 · 부분 1 · 부족 1)가 다르면 인코딩하지 않고 실패합니다. 장면 시각(`beats`)만 고쳐 음성 길이에 맞춰 다시 녹화할 수 있습니다. 영상과 대본은 저장소에 올리지 않습니다(`.gitignore`의 `video/*`).
+
 ## 배포와 매일 수집
 
 배포 없이도 발표할 수 있습니다(`index.html` 더블클릭 또는 `npm start`). 링크로 공유하고 싶을 때를 위해 GitHub Pages에 올려 두었습니다: https://coooow0.github.io/gonggofit-concept/ Pages는 서버가 없어서 `api/…` 대신 매일 수집해 둔 `data/latest/*.json`을 읽고, 화면에는 ‘실시간’ 대신 ‘12/1 수집’처럼 표시합니다.

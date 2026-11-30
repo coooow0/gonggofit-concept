@@ -16,8 +16,9 @@ const outDir = resolve(root, 'video');
 const framesDir = join(process.env.FRAMES_DIR || tmpdir(), 'gonggofit-frames');
 const FFMPEG = process.env.FFMPEG || 'ffmpeg';
 const VIEWPORT = { width: 1280, height: 720 };
-const SCREENCAST = { format: 'jpeg', quality: 92, maxWidth: 1920, maxHeight: 1080, everyNthFrame: 1 };
-const TAIL_HOLD_SECONDS = 1.5;
+const SCREENCAST = { format: 'jpeg', quality: 92, maxWidth: 1920, maxHeight: 1080, everyNthFrame: 2 };
+const TAIL_HOLD_SECONDS = 1.0;
+const FRAME_STALL_LIMIT_MS = 4000;
 const SENTENCE = '기능별 브랜치를 나누고 PR 코드 리뷰로 팀원과 협업했습니다.';
 const TYPE_DELAY_MS = 55;
 
@@ -29,7 +30,9 @@ const CURSOR_OVERLAY = `
   const install = () => {
     if (document.getElementById('demo-cursor')) return;
     const style = document.createElement('style');
-    style.textContent = '#demo-cursor{position:fixed;left:0;top:0;width:28px;height:28px;z-index:2147483647;pointer-events:none;transform:translate(-100px,-100px);filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}'
+    // 화면이 멈춰 있어도 스크린캐스트 프레임이 계속 오도록 보이지 않는 1px 요소를 깜빡인다(영상 시계로 쓰기 위해)
+    style.textContent = '#demo-heartbeat{position:fixed;right:0;bottom:0;width:1px;height:1px;z-index:2147483645;pointer-events:none;animation:demo-heartbeat .2s linear infinite alternate}@keyframes demo-heartbeat{from{background:rgba(0,0,0,.01)}to{background:rgba(0,0,0,.03)}}'
+      + '#demo-cursor{position:fixed;left:0;top:0;width:28px;height:28px;z-index:2147483647;pointer-events:none;transform:translate(-100px,-100px);filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}'
       + '#demo-cursor svg{display:block}'
       + '.demo-ripple{position:fixed;z-index:2147483646;pointer-events:none;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:3px solid #1d46d6;opacity:.9;animation:demo-ripple .55s ease-out forwards}'
       + '@keyframes demo-ripple{to{transform:scale(3.2);opacity:0}}';
@@ -38,6 +41,9 @@ const CURSOR_OVERLAY = `
     cursor.id = 'demo-cursor';
     cursor.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.6L9.6 19z" fill="#fff" stroke="#0f1b2d" stroke-width="1.6" stroke-linejoin="round"/></svg>';
     document.body.appendChild(cursor);
+    const heartbeat = document.createElement('div');
+    heartbeat.id = 'demo-heartbeat';
+    document.body.appendChild(heartbeat);
     addEventListener('mousemove', (event) => { cursor.style.transform = 'translate(' + event.clientX + 'px,' + event.clientY + 'px)'; }, true);
     addEventListener('mousedown', (event) => {
       const ripple = document.createElement('div');
@@ -79,20 +85,28 @@ await page.mouse.move(VIEWPORT.width * 0.62, VIEWPORT.height * 0.62);
 await cdp.send('Page.startScreencast', SCREENCAST);
 while (!frames.length) await sleep(20);
 const t0 = frames[0].timestamp; // 영상 0초
-const videoNow = () => Date.now() / 1000 - t0;
-const waitUntil = async (seconds) => { const wait = (t0 + seconds) * 1000 - Date.now(); if (wait > 0) await sleep(wait); };
+const videoNow = () => frames.at(-1).timestamp - t0; // 영상 시계: 가장 최근 프레임의 시각
+let lastFrameCount = frames.length;
+let lastFrameAt = Date.now();
+const waitUntil = async (seconds) => {
+  while (videoNow() < seconds) {
+    if (frames.length !== lastFrameCount) { lastFrameCount = frames.length; lastFrameAt = Date.now(); }
+    assert.ok(Date.now() - lastFrameAt < FRAME_STALL_LIMIT_MS, '스크린캐스트 프레임이 끊겼음');
+    await sleep(10);
+  }
+};
 
 // ── 동작 도우미 ──
 let cursor = { x: VIEWPORT.width * 0.62, y: VIEWPORT.height * 0.62 };
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2);
 async function glideCursor(x, y, ms = 800) {
   const from = cursor;
-  const steps = Math.max(8, Math.round(ms / 16));
-  for (let step = 1; step <= steps; step += 1) {
-    const k = ease(step / steps);
+  const startedAt = Date.now();
+  for (let elapsed = 0; elapsed < ms; elapsed = Date.now() - startedAt) {
+    const k = ease(elapsed / ms);
     await page.mouse.move(from.x + (x - from.x) * k, from.y + (y - from.y) * k);
-    await sleep(ms / steps);
   }
+  await page.mouse.move(x, y);
   cursor = { x, y };
 }
 async function centerOf(locator) {
@@ -104,11 +118,31 @@ async function pointAt(locator, ms = 800) {
   const { x, y } = await centerOf(locator);
   await glideCursor(x, y, ms);
 }
-async function click(locator, ms = 800) {
-  await pointAt(locator, ms);
+const mark = (label) => cues.at(-1)?.marks.push({ label, at: Number(videoNow().toFixed(2)) });
+async function click(locator, ms = 800, label = '클릭') {
+  const { x, y } = await centerOf(locator);
+  const hit = await locator.evaluate((element, point) => element.contains(document.elementFromPoint(point.x, point.y)), { x, y });
+  assert.ok(hit, `이 좌표(${Math.round(x)}, ${Math.round(y)})에서는 눌러야 할 요소가 보이지 않음 — 패널을 먼저 스크롤해야 함`);
+  await glideCursor(x, y, ms);
   await page.mouse.down();
+  mark(label);
   await sleep(90);
   await page.mouse.up();
+}
+const focusedId = () => page.evaluate(() => document.activeElement.id);
+async function expectFocus(id, afterMs = 1000) {
+  await sleep(afterMs);
+  assert.equal(await focusedId(), id, `포커스된 요소가 ${id} 이어야 함`);
+}
+// 마우스 휠로 패널 안을 스크롤(사람이 하는 것처럼 여러 번에 나눠서)
+async function wheelOver(locator, totalPixels, ms = 700) {
+  await pointAt(locator, 700);
+  const steps = 8;
+  for (let step = 0; step < steps; step += 1) {
+    await page.mouse.wheel(0, totalPixels / steps);
+    await sleep(ms / steps);
+  }
+  mark('휠 스크롤');
 }
 const smoothScrollTo = (selector) => page.evaluate((sel) => document.querySelector(sel).scrollIntoView({ behavior: 'smooth', block: 'start' }), selector);
 const smoothScrollTop = () => page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
@@ -120,25 +154,26 @@ const beats = [
   { id: 'S1-미리보기 줄 클릭(Git)', at: 3.0, run: () => click(page.locator('.demo-row-head[data-id="git"]'), 1100) },
   { id: 'S1-예시 결과 보기 클릭', at: 8.6, run: () => click(page.locator('[data-action="demo"]:visible').first(), 1000) },
   { id: 'S2-결과 화면 요약 강조', at: 11.6, run: () => pointAt(page.locator('.result-summary'), 900) },
-  { id: 'S2-비교 영역으로 스크롤', at: 14.0, run: async () => { await smoothScrollTo('#comparison-root'); await sleep(900); } },
-  { id: 'S2-문단 3의 요건 칩 클릭(오른쪽이 Spring 카드로 이동)', at: 16.2, run: () => click(page.locator('#paragraph-3 [data-action="show-requirement"][data-id="spring"]'), 900) },
-  { id: 'S2-Spring 카드의 문단 6 클릭(왼쪽이 아래로 이동)', at: 19.6, run: () => click(page.locator('#req-spring [data-action="reveal-evidence"]').last(), 900) },
-  { id: 'S2-Spring 카드의 문단 3 클릭(왼쪽이 위로 이동)', at: 23.4, run: () => click(page.locator('#req-spring [data-action="reveal-evidence"]').first(), 800) },
-  { id: 'S3-부족 필터 클릭', at: 27.6, run: () => click(page.locator('.comparison-filters [data-action="filter-result"][data-id="부족"]'), 1000) },
-  { id: 'S3-Git 카드 보완하기 클릭', at: 30.2, run: () => click(page.locator('#req-git [data-action="gap"]'), 900) },
-  { id: 'S3-경험 입력(타이핑)', at: 32.4, run: async () => { await click(page.locator('#gap-answer'), 700); await page.keyboard.type(SENTENCE, { delay: TYPE_DELAY_MS }); } },
-  { id: 'S3-문장 정리하기 클릭', at: 36.8, run: () => click(page.locator('#create-draft'), 800) },
-  { id: 'S3-이 문장 사용 클릭', at: 39.4, run: () => click(page.locator('#use-draft'), 900) },
-  { id: 'S3-다시 분석 클릭', at: 42.4, run: () => click(page.locator('[data-action="reanalyze"]:visible').first(), 900) },
-  { id: 'S3-새 결과(충족 4·부분 1·부족 1) 강조', at: 45.4, run: () => pointAt(page.locator('.result-summary'), 900) },
-  { id: 'S4-시연 안내 문구 강조', at: 50.6, run: async () => { await smoothScrollTop(); await sleep(700); await pointAt(page.locator('p.hint', { hasText: '키워드 대조 시연' }), 900); } },
-  { id: 'END', at: 60.5, run: async () => {} },
+  { id: 'S2-비교 영역으로 스크롤', at: 14.0, run: async () => { await smoothScrollTo('#resume-panel'); await sleep(900); } },
+  { id: 'S2-이력서 패널을 내려 문단 3의 요건 칩을 보이게', at: 15.8, run: () => wheelOver(page.locator('#resume-document'), 300) },
+  { id: 'S2-문단 3의 요건 칩 클릭(오른쪽이 Spring 카드로 이동)', at: 17.8, run: async () => { await click(page.locator('#paragraph-3 [data-action="show-requirement"][data-id="spring"]'), 800, '칩 클릭'); await expectFocus('req-spring', 1000); } },
+  { id: 'S2-Spring 카드의 문단 6 클릭(왼쪽이 아래로 이동)', at: 20.6, run: async () => { await click(page.locator('#req-spring [data-action="reveal-evidence"]').last(), 800, '문단 6 클릭'); await expectFocus('paragraph-6', 1000); } },
+  { id: 'S2-Spring 카드의 문단 3 클릭(왼쪽이 위로 이동)', at: 24.0, run: async () => { await click(page.locator('#req-spring [data-action="reveal-evidence"]').first(), 800, '문단 3 클릭'); await expectFocus('paragraph-3', 1000); } },
+  { id: 'S3-부족 필터 클릭 후 목록을 위로 올려 Git 카드를 보이게', at: 27.6, run: async () => { await click(page.locator('.comparison-filters [data-action="filter-result"][data-id="부족"]'), 1000, '부족 필터 클릭'); await sleep(450); await wheelOver(page.locator('#requirements-scroll'), -1200, 600); } },
+  { id: 'S3-Git 카드 보완하기 클릭', at: 31.0, run: () => click(page.locator('#req-git [data-action="gap"]'), 900) },
+  { id: 'S3-경험 입력(타이핑)', at: 33.2, run: async () => { await click(page.locator('#gap-answer'), 700, '입력창 클릭'); await page.keyboard.type(SENTENCE, { delay: TYPE_DELAY_MS }); mark('타이핑 끝'); } },
+  { id: 'S3-문장 정리하기 클릭', at: 37.8, run: () => click(page.locator('#create-draft'), 800) },
+  { id: 'S3-이 문장 사용 클릭', at: 40.4, run: () => click(page.locator('#use-draft'), 900) },
+  { id: 'S3-다시 분석 클릭', at: 43.4, run: () => click(page.locator('[data-action="reanalyze"]:visible').first(), 900) },
+  { id: 'S3-새 결과(충족 4·부분 1·부족 1) 강조', at: 46.4, run: () => pointAt(page.locator('.result-summary'), 900) },
+  { id: 'S4-시연 안내 문구 강조', at: 51.6, run: async () => { await smoothScrollTop(); await sleep(700); await pointAt(page.locator('p.hint', { hasText: '키워드 대조 시연' }), 900); } },
+  { id: 'END', at: 62.0, run: async () => {} },
 ];
 
 for (const beat of beats) {
   await waitUntil(beat.at);
-  cues.push({ id: beat.id, planned: beat.at, started: Number(videoNow().toFixed(2)) });
-  await beat.run();
+  cues.push({ id: beat.id, planned: beat.at, started: Number(videoNow().toFixed(2)), marks: [] });
+  try { await beat.run(); } catch (error) { console.error(`실패한 장면: ${beat.id} (영상 ${videoNow().toFixed(1)}초)`); throw error; }
 }
 
 // ── 화면에서 읽은 값으로 확인: 틀리면 인코딩하지 않는다 ──
@@ -146,6 +181,7 @@ const summary = (await page.locator('.result-summary button').allInnerTexts()).m
 const gitBadge = (await page.locator('#req-git .badge').first().innerText()).trim();
 const toast = await page.locator('#toast.visible').count();
 const qaBar = await page.locator('.qa-active-bar').count();
+const recordedSeconds = videoNow();
 await cdp.send('Page.stopScreencast');
 await pendingWrites;
 await browser.close();
@@ -164,9 +200,9 @@ const listFile = join(framesDir, 'list.txt');
 await writeFile(listFile, `${list.join('\n')}\n`);
 const output = resolve(outDir, 'gonggofit-demo.mp4');
 execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', listFile,
-  '-vf', 'fps=30,scale=1920:1080:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-crf', '17', '-preset', 'slow', '-movflags', '+faststart', output]);
-await writeFile(resolve(outDir, 'cue-sheet.json'), `${JSON.stringify({ video: 'gonggofit-demo.mp4', frames: frames.length, cues }, null, 2)}\n`);
+  '-vf', 'fps=30,scale=1920:1080:flags=lanczos:in_range=full:out_range=limited,format=yuv420p', '-color_range', 'tv', '-c:v', 'libx264', '-crf', '17', '-preset', 'slow', '-movflags', '+faststart', output]);
+await writeFile(resolve(outDir, 'cue-sheet.json'), `${JSON.stringify({ video: 'gonggofit-demo.mp4', recordedSeconds: Number(recordedSeconds.toFixed(2)), frames: frames.length, cues }, null, 2)}\n`);
 const leftovers = (await readdir(framesDir)).length;
 await rm(framesDir, { recursive: true, force: true });
 console.log(`저장: ${output}\n프레임 ${frames.length}개(임시 파일 ${leftovers}개 삭제), 최종 요약 "${summary}", Git "${gitBadge}"`);
-console.table(cues);
+console.table(cues.map(({ id, planned, started, marks }) => ({ id, planned, started, marks: marks.map((m) => `${m.label} ${m.at}s`).join(', ') })));
