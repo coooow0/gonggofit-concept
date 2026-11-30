@@ -32,14 +32,14 @@ async function check(name, fn, viewport = { width: 1440, height: 1000 }) {
   } finally { await context.close(); }
 }
 async function demo(page) { await action(page, 'demo').click(); await screen(page, 'results'); }
-// 스크롤 컨테이너의 scrollTop 을 매 프레임 기록한다. trigger 를 실행하고 이동이 끝날 때까지(최대 1.5초) 모은 값을 돌려준다.
+// 스크롤 컨테이너의 [시각, scrollTop] 을 매 프레임 기록한다. trigger 를 실행하고 이동이 끝날 때까지(최대 1.5초) 모은 값을 돌려준다.
 async function sampleScrollTop(page, selector, trigger) {
   await page.evaluate(sel => {
     window.__scrollSamples = [];
     window.__scrollSamplingDone = false;
     const start = performance.now();
     const tick = () => {
-      window.__scrollSamples.push(document.querySelector(sel)?.scrollTop ?? 0);
+      window.__scrollSamples.push([performance.now(), document.querySelector(sel)?.scrollTop ?? 0]);
       if (performance.now() - start < 1500) requestAnimationFrame(tick);
       else window.__scrollSamplingDone = true;
     };
@@ -369,7 +369,12 @@ await check('Desktop paragraph linkage, verdict highlights, filters and focus', 
 await check('Paragraph link glides the resume panel smoothly and honors reduced motion', async page => {
   await demo(page);
   const toBottom = selector => page.locator(selector).evaluate(element => { element.scrollTop = element.scrollHeight; });
-  const distinct = samples => new Set(samples).size;
+  const distinct = samples => new Set(samples.map(([, top]) => top)).size;
+  // 첫 이동 프레임부터 마지막 이동 프레임까지의 시간(ms)
+  const glideMs = samples => {
+    const moves = samples.filter(([, top], index) => index > 0 && top !== samples[index - 1][1]);
+    return moves.length ? moves.at(-1)[0] - moves[0][0] : 0;
+  };
   const paragraphInView = () => page.evaluate(() => {
     const panel = document.querySelector('#resume-document').getBoundingClientRect();
     const paragraph = document.querySelector('#paragraph-3').getBoundingClientRect();
@@ -379,21 +384,22 @@ await check('Paragraph link glides the resume panel smoothly and honors reduced 
   // 움직임 줄이기(테스트 기본값): 중간 단계 없이 한 번에 도착
   await toBottom('#resume-document');
   const jumped = await sampleScrollTop(page, '#resume-document', () => page.locator('#req-test [data-action="reveal-evidence"]').click());
-  assert.ok(distinct(jumped) <= 2, `reduced motion should jump, saw ${distinct(jumped)} distinct positions`);
+  assert.ok(distinct(jumped) <= 2 && glideMs(jumped) < 60, `reduced motion should jump, saw ${distinct(jumped)} positions over ${glideMs(jumped)}ms`);
   assert.equal(await paragraphInView(), true, 'paragraph visible after reduced-motion jump');
 
   // 움직임 줄이기 해제: 요건 → 이력서 문단으로 미끄러지듯 이동
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await toBottom('#resume-document');
   const glided = await sampleScrollTop(page, '#resume-document', () => page.locator('#req-test [data-action="reveal-evidence"]').click());
-  assert.ok(distinct(glided) >= 3, `expected a smooth glide, saw ${distinct(glided)} distinct positions`);
+  assert.ok(distinct(glided) >= 8, `expected a gradual glide, saw ${distinct(glided)} distinct positions`);
+  assert.ok(glideMs(glided) >= 450 && glideMs(glided) <= 1300, `glide should take roughly 0.5-1s, took ${Math.round(glideMs(glided))}ms`);
   assert.equal(await paragraphInView(), true, 'paragraph visible after glide');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'paragraph-3');
 
   // 반대 방향(문단 → 요건 카드)도 같은 방식
   await toBottom('#requirements-scroll');
   const back = await sampleScrollTop(page, '#requirements-scroll', () => page.locator('[data-action="show-requirement"][data-id="spring"]').first().click());
-  assert.ok(distinct(back) >= 3, `expected the requirement list to glide too, saw ${distinct(back)} distinct positions`);
+  assert.ok(distinct(back) >= 8 && glideMs(back) >= 450, `expected the requirement list to glide too, saw ${distinct(back)} positions over ${Math.round(glideMs(back))}ms`);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'req-spring');
 });
 await check('Multiple paragraph matches and untrusted resume text', async page => {

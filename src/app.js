@@ -66,14 +66,47 @@ function renderComparison(patch = {}) {
 }
 
 const GLIDE_PADDING = 18; // .document-scroll·.requirements-scroll 의 scroll-padding-block 과 같은 값
+const GLIDE_MIN_MS = 600;
+const GLIDE_MAX_MS = 950;
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const easeInOutCubic = progress => (progress < 0.5 ? 4 * progress ** 3 : 1 - ((-2 * progress + 2) ** 3) / 2);
+const activeGlides = new WeakMap();
 
-// 패널 안에서만 부드럽게 미끄러져 간다. 페이지 전체가 같이 움직이지 않도록 컨테이너만 스크롤하고,
-// 시스템의 ‘움직임 줄이기’ 설정이 켜져 있으면 곧바로 도착한다.
+// 패널 안에서만 스르륵 미끄러져 간다(페이지 전체는 움직이지 않는다). 브라우저 기본 smooth 스크롤은
+// 0.2초 안팎이라 점프처럼 보여서 직접 이징을 준다. 거리에 따라 0.6~0.95초.
+// 사용자가 직접 스크롤하면 맞서지 않고 멈추고, ‘움직임 줄이기’ 설정이면 곧바로 도착한다.
 function glideTo(container, target) {
   if (!container?.getClientRects().length || !target || !container.contains(target)) return;
-  const top = target.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop - GLIDE_PADDING;
-  container.scrollTo({ top: Math.max(0, top), behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+  activeGlides.get(container)?.();
+  const from = container.scrollTop;
+  const maxTop = container.scrollHeight - container.clientHeight;
+  const wanted = target.getBoundingClientRect().top - container.getBoundingClientRect().top + from - GLIDE_PADDING;
+  const to = Math.min(Math.max(0, wanted), maxTop);
+  if (prefersReducedMotion() || Math.abs(to - from) < 2) {
+    container.scrollTop = to;
+    return;
+  }
+  const duration = Math.min(GLIDE_MAX_MS, Math.max(GLIDE_MIN_MS, 500 + Math.abs(to - from) * 0.5));
+  const userInput = new AbortController();
+  let frame = 0;
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    userInput.abort();
+    activeGlides.delete(container);
+  };
+  activeGlides.set(container, stop);
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+    container.addEventListener(type, stop, { passive: true, signal: userInput.signal });
+  }
+  const startedAt = performance.now();
+  const step = now => {
+    if (!container.isConnected) { stop(); return; }
+    const progress = Math.min(1, (now - startedAt) / duration);
+    container.scrollTop = from + (to - from) * easeInOutCubic(progress);
+    if (progress < 1) frame = requestAnimationFrame(step);
+    else stop();
+  };
+  frame = requestAnimationFrame(step);
 }
 
 function revealEvidence(element) {
