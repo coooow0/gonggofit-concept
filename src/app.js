@@ -608,7 +608,16 @@ const actions = {
   'sample-short': () => { update({ resume: SAMPLE_RESUME_B, fileState: null }); render(); document.querySelector('#resume-input')?.focus(); notify('가상 예시 이력서 B(200자 미만)를 넣었어요.'); },
   'resume-next': nextResume, 'mask-continue': () => confirmResume(true), job: el => showJob(el.dataset.id),
   'select-job': el => { update({ selectedJobId: el.dataset.id, custom: null }); if (state.confirmedResume) runAnalysis(); else go('resume'); },
-  preview: el => { const scroll = window.scrollY; update({ previewOpen: state.previewOpen === el.dataset.id ? null : el.dataset.id }); render(); window.scrollTo({ top: scroll, behavior: 'instant' }); document.querySelector(`[data-action="preview"][data-id="${el.dataset.id}"]`).focus({ preventScroll: true }); },
+  // 다시 그리지 않고 클래스만 바꿔서 CSS 전환으로 펼침·접힘이 부드럽게 보이게 한다(포커스·스크롤 위치도 그대로)
+  preview: el => {
+    const next = state.previewOpen === el.dataset.id ? null : el.dataset.id;
+    update({ previewOpen: next });
+    for (const head of document.querySelectorAll('.demo-row-head')) {
+      const open = head.dataset.id === next;
+      head.setAttribute('aria-expanded', String(open));
+      document.getElementById(head.getAttribute('aria-controls'))?.classList.toggle('is-open', open);
+    }
+  },
   demo: () => { update({ resume: SAMPLE_RESUME, confirmedResume: SAMPLE_RESUME, selectedJobId: 'moa', custom: null }); runAnalysis(); },
   'filter-job': el => { update({ jobFilter: el.dataset.id }); render(); document.querySelector(`[data-action="filter-job"][data-id="${el.dataset.id}"]`)?.focus({ preventScroll: true }); },
   'reset-filters': () => { update({ search: '', jobFilter: '전체' }); render(); },

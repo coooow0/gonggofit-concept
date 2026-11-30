@@ -54,7 +54,12 @@ function preview(state) {
   const requirements = analyzeRequirements(SAMPLE_RESUME, BACKEND_REQUIREMENTS);
   return `<div class="hero-demo"><div class="demo-caption"><span>내 경험과 공고 사이, 빈칸을 발견해요.</span>${icon('sparkles')}</div>
     <div class="demo-window"><div class="demo-top"><div class="demo-company">모아랩 · 신입</div><div class="demo-title"><h2>백엔드 개발자</h2><span class="mini-tag">결과 미리보기</span></div><div class="demo-statuses"><span>충족 <strong>3</strong></span><span>부분 <strong>1</strong></span><span>부족 <strong>2</strong></span></div></div>
-    ${[requirements[0], requirements[3], requirements[4]].map(r => `<div class="demo-row"><button class="demo-row-head" data-action="preview" data-id="${r.id}" aria-expanded="${state.previewOpen === r.id}"><span>${e(r.text)}</span>${badge(r.verdict)}</button>${state.previewOpen === r.id ? `<div class="demo-evidence"><small>${r.evidence.length ? '이력서에서 찾은 근거' : '이력서에 이 경험이 빠져 있어요'}</small>${r.evidence.length ? `“${e(r.evidence[0])}”` : '해본 경험이라면 보완 문장으로 추가해 보세요.'}</div>` : ''}</div>`).join('')}</div>
+    ${[requirements[0], requirements[3], requirements[4]].map(r => {
+      const open = state.previewOpen === r.id;
+      const evidence = `<div class="demo-evidence"><small>${r.evidence.length ? '이력서에서 찾은 근거' : '이력서에 이 경험이 빠져 있어요'}</small>${r.evidence.length ? `“${e(r.evidence[0])}”` : '해본 경험이라면 보완 문장으로 추가해 보세요.'}</div>`;
+      // 근거 칸은 항상 그려 두고 is-open 클래스로 여닫아 CSS 전환이 부드럽게 보이게 한다
+      return `<div class="demo-row"><button class="demo-row-head" data-action="preview" data-id="${r.id}" aria-expanded="${open}" aria-controls="demo-evidence-${r.id}"><span>${e(r.text)}</span>${badge(r.verdict)}</button><div class="demo-collapse${open ? ' is-open' : ''}" id="demo-evidence-${r.id}"><div class="demo-collapse-inner">${evidence}</div></div></div>`;
+    }).join('')}</div>
     <div class="demo-foot">${icon('info-circle')}가상 이력서로 보는 예시예요. 요건을 눌러보세요.</div></div>`;
 }
 

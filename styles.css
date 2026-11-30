@@ -444,3 +444,9 @@ dialog{width:calc(100vw - 28px);border-radius:20px;max-height:calc(100dvh - 30px
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}
 }
 
+/* 홈 미리보기 근거 칸: 다시 그리지 않고 열고 닫아 부드럽게 펼친다. 접힌 칸은 보이지 않고 포커스도 받지 않는다. */
+.demo-row{gap:0}
+.demo-collapse{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .42s cubic-bezier(.22,1,.36,1),opacity .22s ease,visibility 0s linear .42s}
+.demo-collapse.is-open{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .42s cubic-bezier(.22,1,.36,1),opacity .34s ease .06s,visibility 0s}
+.demo-collapse-inner{min-height:0;overflow:hidden}
+.demo-collapse .demo-evidence{margin-top:13px}

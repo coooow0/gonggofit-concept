@@ -60,8 +60,59 @@ async function ensureSampleJobs(page) {
 await check('Desktop home and interactive preview', async page => {
   await shot(page, 'desktop-home');
   await page.locator('[data-action="preview"][data-id="git"]').click();
-  assert.ok(await page.locator('.demo-evidence').innerText().then(s => s.includes('빠져 있어요')));
+  assert.ok(await page.locator('.demo-collapse.is-open .demo-evidence').innerText().then(s => s.includes('빠져 있어요')));
+  assert.equal(await page.locator('.demo-collapse.is-open').count(), 1);
   await overflow(page);
+});
+// 요소들의 높이를 매 프레임 기록한다: [[시각, 높이], …] 를 selector 순서대로 돌려준다
+async function sampleHeights(page, selectors, trigger) {
+  await page.evaluate(sels => {
+    window.__heightSamples = sels.map(() => []);
+    window.__heightSamplingDone = false;
+    const start = performance.now();
+    const tick = () => {
+      const now = performance.now();
+      sels.forEach((sel, index) => window.__heightSamples[index].push([now, document.querySelector(sel).getBoundingClientRect().height]));
+      if (now - start < 1200) requestAnimationFrame(tick);
+      else window.__heightSamplingDone = true;
+    };
+    requestAnimationFrame(tick);
+  }, selectors);
+  await trigger();
+  await page.waitForFunction(() => window.__heightSamplingDone);
+  return page.evaluate(() => window.__heightSamples);
+}
+await check('Home preview rows expand and collapse smoothly and honor reduced motion', async page => {
+  const spring = '#demo-evidence-spring';
+  const git = '#demo-evidence-git';
+  const distinct = samples => new Set(samples.map(([, height]) => Math.round(height))).size;
+  const finalHeight = samples => samples.at(-1)[1];
+  const moveMs = samples => {
+    const moves = samples.filter(([, height], index) => index > 0 && Math.abs(height - samples[index - 1][1]) > 0.5);
+    return moves.length ? moves.at(-1)[0] - moves[0][0] : 0;
+  };
+  assert.equal(await page.locator(`${spring}.is-open`).count(), 1, 'first row starts open');
+  assert.equal(await page.locator('.demo-row-head[data-id="spring"]').getAttribute('aria-expanded'), 'true');
+
+  // 움직임 줄이기(테스트 기본값): 중간 단계 없이 바로 바뀐다
+  const jumped = await sampleHeights(page, [spring, git], () => page.locator('.demo-row-head[data-id="git"]').click());
+  assert.ok(distinct(jumped[0]) <= 2 && distinct(jumped[1]) <= 2, 'reduced motion switches rows without in-between heights');
+  assert.ok(finalHeight(jumped[0]) < 1 && finalHeight(jumped[1]) > 20, 'git open, spring closed');
+
+  // 움직임 줄이기 해제: 열리는 칸과 닫히는 칸이 함께 부드럽게 움직인다
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const glided = await sampleHeights(page, [spring, git], () => page.locator('.demo-row-head[data-id="spring"]').click());
+  assert.ok(distinct(glided[0]) >= 6, `opening row should grow gradually, saw ${distinct(glided[0])} heights`);
+  assert.ok(distinct(glided[1]) >= 6, `closing row should shrink gradually, saw ${distinct(glided[1])} heights`);
+  assert.ok(moveMs(glided[0]) >= 200 && moveMs(glided[0]) <= 900, `row motion should take 0.2-0.9s, took ${Math.round(moveMs(glided[0]))}ms`);
+  assert.ok(finalHeight(glided[0]) > 20 && finalHeight(glided[1]) < 1, 'spring open again, git closed');
+
+  // 접근성: 닫힌 칸은 보이지 않고 포커스도 받지 않으며, aria-expanded 가 맞는다
+  assert.equal(await page.locator('.demo-row-head[data-id="git"]').getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.locator(git).evaluate(element => getComputedStyle(element).visibility), 'hidden');
+  assert.equal(await page.locator('.demo-row-head[data-id="git"]').getAttribute('aria-controls'), 'demo-evidence-git');
+  await page.locator('.demo-row-head[data-id="spring"]').click(); // 모두 닫기
+  assert.equal(await page.locator('.demo-collapse.is-open').count(), 0);
 });
 await check('Live data.go.kr API loads real Alio IT jobs and Q-Net cert schedule', async page => {
   await page.locator('.live-pill').waitFor({ timeout: 10000 });
@@ -344,12 +395,14 @@ await check('Desktop paragraph linkage, verdict highlights, filters and focus', 
   const right = await page.locator('#requirements-panel').boundingBox();
   assert.ok(left.x + left.width <= right.x, 'Resume and requirements appear side by side');
   assert.equal((await page.locator('.paragraph-text').allTextContents()).join('\n\n'), SAMPLE_RESUME);
-  assert.equal(await page.locator('.resume-mark.active.met').count(), 1);
+  // Spring Boot 근거 문장은 예시 이력서의 문단 3·문단 6 두 곳에 있다
+  assert.equal(await page.locator('.resume-mark.active.met').count(), 2);
   await page.locator('#req-test [data-action="reveal-evidence"]').click();
   assert.equal(await page.locator('.resume-mark.active.partial').count(), 1);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'paragraph-3');
   await page.locator('.comparison-filters [data-action="filter-result"][data-id="부분"]').click();
-  await page.locator('[data-action="show-requirement"][data-id="spring"]').click();
+  // Spring Boot 근거 문단이 두 곳이라 요건 칩도 두 개 — 첫 번째(문단 3)를 누른다
+  await page.locator('[data-action="show-requirement"][data-id="spring"]').first().click();
   assert.equal(await page.locator('[data-action="filter-result"][data-id="전체"]').getAttribute('aria-pressed'), 'true');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'req-spring');
   await page.locator('.result-summary [data-action="filter-result"][data-id="부족"]').click();
@@ -411,11 +464,13 @@ await check('Multiple paragraph matches and untrusted resume text', async page =
   await page.locator('[data-action="job"][data-id="moa"]').click();
   await action(page, 'select-job').click();
   await screen(page, 'results');
+  // 예시 이력서의 Spring Boot 근거 두 곳 + 덧붙인 문단 하나 = 연결 링크 3개, 마지막 링크는 덧붙인 문단으로
+  const appendedParagraph = SAMPLE_RESUME.split(/\r?\n[\t ]*\r?\n/).length + 1;
   const links = page.locator('#req-spring [data-action="reveal-evidence"]');
-  assert.equal(await links.count(), 2);
+  assert.equal(await links.count(), 3);
   await links.last().click();
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'paragraph-6');
-  assert.equal(await page.locator('.resume-mark.active.met').count(), 2);
+  assert.equal(await page.evaluate(() => document.activeElement.id), `paragraph-${appendedParagraph}`);
+  assert.equal(await page.locator('.resume-mark.active.met').count(), 3);
   assert.equal(await page.locator('#resume-document img').count(), 0);
   assert.equal(await page.evaluate(() => window.injected), undefined);
   assert.equal((await page.locator('.paragraph-text').allTextContents()).join('\n\n'), text);
