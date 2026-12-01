@@ -72,7 +72,7 @@ node scripts/check-posting.mjs demo/posting-paste.txt   # 붙여넣을 공고가
 
 ### 시연 영상 녹화 (선택)
 
-`FFMPEG=<ffmpeg 경로> node video/record-demo.mjs` — 오프라인 `index.html`을 Chrome 스크린캐스트로 녹화해 `video/gonggofit-demo.mp4`(1920×1080, 약 64초)와 각 장면이 영상의 몇 초에 일어나는지 적은 `video/cue-sheet.json`을 만듭니다. 마우스 커서와 클릭 표시는 녹화 스크립트만 그려 넣고 앱에는 들어가지 않습니다. 클릭 좌표가 가려져 있거나 최종 결과(충족 4 · 부분 1 · 부족 1)가 다르면 인코딩하지 않고 실패합니다. 장면 시각(`beats`)만 고쳐 음성 길이에 맞춰 다시 녹화할 수 있습니다. 영상과 대본은 저장소에 올리지 않습니다(`.gitignore`의 `video/*`).
+`FFMPEG=<ffmpeg 경로> node video/record-demo.mjs` — 오프라인 `index.html`을 Chrome 스크린캐스트로 녹화해 `video/gonggofit-demo.mp4`(1920×1080, 60초 이내)와 각 장면이 영상의 몇 초에 일어나는지 적은 `video/cue-sheet.json`을 만듭니다. 앞 약 35초는 기능 시연(보완하기 → 다시 분석 → 문단 이동), 뒤 25초는 결과·보완점 설명 구간입니다(데이원소프트 공고에서 "학습 중" 표현이 확인 필요로 남는 화면). 마우스 커서와 클릭 표시는 녹화 스크립트만 그려 넣고 앱에는 들어가지 않습니다. 클릭 좌표가 가려져 있거나 결과(1부 충족 4 · 부분 1 · 부족 1, 2부 충족 6 · 부분 2 · 부족 0 · 확인 필요 1)가 다르거나 영상이 60초를 넘으면 인코딩하지 않고 실패합니다. 장면 시각(`beats`)만 고쳐 음성 길이에 맞춰 다시 녹화할 수 있습니다. 영상과 대본은 저장소에 올리지 않습니다(`.gitignore`의 `video/*`).
 
 ## 배포와 매일 수집
 
