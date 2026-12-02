@@ -10,3 +10,4 @@ service-plan.md
 tests/submission.mjs
 video/*
 !video/record-demo.mjs
+!video/zoom-frames.py
