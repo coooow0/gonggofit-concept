@@ -1,9 +1,9 @@
 {
   "live": false,
   "snapshot": true,
-  "date": "2026-12-07",
-  "fetchedAt": "2026-12-07T02:12:18.696Z",
-  "totalCount": 41,
+  "date": "2026-12-08",
+  "fetchedAt": "2026-12-08T06:58:04.746Z",
+  "totalCount": 36,
   "jobs": [
     {
       "id": "alio-307842",
@@ -403,64 +403,6 @@
       ]
     },
     {
-      "id": "alio-307322",
-      "isLive": true,
-      "company": "한전KDN",
-      "title": "한전KDN(주) 원전네트웍운영부 기간제근로자 채용공고",
-      "role": "보안·인프라",
-      "level": "신입+경력",
-      "initials": "한전",
-      "color": "pink",
-      "location": "경북",
-      "source": "잡알리오",
-      "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
-      "sourceUrl": "https://job.alio.go.kr/recruitview.do?idx=307322",
-      "endAt": "2026-12-07",
-      "tags": [
-        "신입+경력",
-        "비정규직"
-      ],
-      "description": "NCS 정보통신 · 비정규직 · 모집 1명",
-      "missingQualifications": false,
-      "requirements": [
-        {
-          "id": "alio-307322-0",
-          "text": "정보통신 초급기술자(한국정보통신공사협회 등급 및 자격기준)",
-          "type": "필수",
-          "keywords": [],
-          "question": "‘정보통신 초급기술자(한국정보통신공사협회 등급 및 자격기준)’과 관련해 직접 해본 경험을 적어주세요."
-        },
-        {
-          "id": "alio-307322-1",
-          "text": "병역필 또는 면제자",
-          "type": "필수",
-          "keywords": [],
-          "question": "‘병역필 또는 면제자’과 관련해 직접 해본 경험을 적어주세요."
-        },
-        {
-          "id": "alio-307322-2",
-          "text": "2026.12.28 부터 근무 가능한 자",
-          "type": "필수",
-          "keywords": [],
-          "question": "‘2026.12.28 부터 근무 가능한 자’과 관련해 직접 해본 경험을 적어주세요."
-        },
-        {
-          "id": "alio-307322-3",
-          "text": "※ 자세한 사항은 채용공고문 내 '3. 지원자격' 참조",
-          "type": "필수",
-          "keywords": [],
-          "question": "‘※ 자세한 사항은 채용공고문 내 '3. 지원자격' 참조’과 관련해 직접 해본 경험을 적어주세요."
-        },
-        {
-          "id": "alio-307322-4",
-          "text": "장애인, 국가유공자",
-          "type": "우대",
-          "keywords": [],
-          "question": "‘장애인, 국가유공자’과 관련해 직접 해본 경험을 적어주세요."
-        }
-      ]
-    },
-    {
       "id": "alio-307853",
       "isLive": true,
       "company": "국악방송",
@@ -468,7 +410,7 @@
       "role": "IT 인턴·신입",
       "level": "신입",
       "initials": "국악",
-      "color": "cream",
+      "color": "pink",
       "location": "서울·전남광주",
       "source": "잡알리오",
       "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
@@ -561,7 +503,7 @@
       "role": "IT 인턴·신입",
       "level": "신입+경력",
       "initials": "수자",
-      "color": "lime",
+      "color": "cream",
       "location": "충남",
       "source": "잡알리오",
       "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
@@ -619,7 +561,7 @@
       "role": "IT 인턴·신입",
       "level": "신입+경력",
       "initials": "한전",
-      "color": "lilac",
+      "color": "lime",
       "location": "강원",
       "source": "잡알리오",
       "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
@@ -708,7 +650,7 @@
       "role": "전산·SW",
       "level": "신입+경력",
       "initials": "보훈",
-      "color": "mint",
+      "color": "lilac",
       "location": "서울",
       "source": "잡알리오",
       "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
@@ -797,7 +739,7 @@
       "role": "IT 인턴·신입",
       "level": "신입+경력",
       "initials": "수자",
-      "color": "coral",
+      "color": "mint",
       "location": "경기",
       "source": "잡알리오",
       "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
@@ -855,7 +797,7 @@
       "role": "IT 인턴·신입",
       "level": "신입+경력",
       "initials": "코레",
-      "color": "pink",
+      "color": "coral",
       "location": "부산·대전 외 1",
       "source": "잡알리오",
       "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
@@ -948,7 +890,7 @@
       "role": "IT 인턴·신입",
       "level": "신입+경력",
       "initials": "한전",
-      "color": "cream",
+      "color": "pink",
       "location": "대전·충남",
       "source": "잡알리오",
       "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
@@ -1065,6 +1007,92 @@
           "type": "필수",
           "keywords": [],
           "question": "‘연령/성별 : 제한 없음[단, 정년(60세)에 도달한 자는 지원 불가]’과 관련해 직접 해본 경험을 적어주세요."
+        }
+      ]
+    },
+    {
+      "id": "alio-307729",
+      "isLive": true,
+      "company": "한국저작권위원회",
+      "title": "한국저작권위원회 2026년 제4차 직원 채용",
+      "role": "IT 인턴·신입",
+      "level": "신입",
+      "initials": "저작",
+      "color": "cream",
+      "location": "서울·경남",
+      "source": "잡알리오",
+      "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
+      "sourceUrl": "https://copyright.recruiter.co.kr/",
+      "endAt": "2026-12-18",
+      "tags": [
+        "신입",
+        "비정규직"
+      ],
+      "description": "NCS 사업관리·경영.회계.사무 · 비정규직 · 모집 10명",
+      "missingQualifications": false,
+      "requirements": [
+        {
+          "id": "alio-307729-0",
+          "text": "공개경쟁 분야: 제한 없음",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘공개경쟁 분야: 제한 없음’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307729-1",
+          "text": "제한경쟁 분야: 세부사항은 공고문 내 응시자격을 참고해 주시기 바랍니다.",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘제한경쟁 분야: 세부사항은 공고문 내 응시자격을 참고해 주시기 바랍니다.’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307729-2",
+          "text": "제한경쟁 분야: ③ 기간제계약직-사서, ④ 기간제계약직-운전원(임원수행기사), ⑤ 기간제계약직-변호사",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘제한경쟁 분야: ③ 기간제계약직-사서, ④ 기간제계약직-운전원(임원수행기사), ⑤ 기간제계약직-변호사’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307729-3",
+          "text": "제한 없음",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘제한 없음’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307729-4",
+          "text": "※ 다만, 아래에 해당하는 사람은 지원할 수 없음",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘※ 다만, 아래에 해당하는 사람은 지원할 수 없음’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307729-5",
+          "text": "①·②·⑤ 분야: 위원회 정년(만 60세) 규정에 따라 1966. 12. 31. 이전 출생자",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘①·②·⑤ 분야: 위원회 정년(만 60세) 규정에 따라 1966. 12. 31. 이전 출생자’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307729-6",
+          "text": "③·④ 분야: 「무기계약 및 기간제근로자 운영규칙」 제40조 근무상한연령(만 65세)에 따라 임용예정일 기준 만 65세 이상인 사람",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘③·④ 분야: 「무기계약 및 기간제근로자 운영규칙」 제40조 근무상한연령(만 65세)에 따라 임용예정일 기준 만 65세 이상인 사람’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307729-7",
+          "text": "※ 상세내용 채용공고문 참고",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘※ 상세내용 채용공고문 참고’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307729-8",
+          "text": "보훈(취업지원대상자), 장애인, 고령자· 준고령자",
+          "type": "우대",
+          "keywords": [],
+          "question": "‘보훈(취업지원대상자), 장애인, 고령자· 준고령자’과 관련해 직접 해본 경험을 적어주세요."
         }
       ]
     }
