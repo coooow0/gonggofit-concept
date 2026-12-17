@@ -1,9 +1,9 @@
 {
   "live": false,
   "snapshot": true,
-  "date": "2026-12-16",
-  "fetchedAt": "2026-12-16T09:24:25.289Z",
-  "totalCount": 32,
+  "date": "2026-12-17",
+  "fetchedAt": "2026-12-17T01:40:27.565Z",
+  "totalCount": 28,
   "jobs": [
     {
       "id": "alio-308007",
@@ -262,55 +262,6 @@
       ]
     },
     {
-      "id": "alio-307675",
-      "isLive": true,
-      "company": "국립중앙의료원",
-      "title": "기술직 6급 전산행정(정보보호팀) 채용 공고",
-      "role": "보안·인프라",
-      "level": "신입+경력",
-      "initials": "국립",
-      "color": "mint",
-      "location": "서울",
-      "source": "잡알리오",
-      "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
-      "sourceUrl": "https://nmc.recruiter.co.kr/app/jobnotice/view?systemKindCode=MRS2&jobnoticeSn=274151",
-      "endAt": "2026-12-16",
-      "tags": [
-        "신입+경력",
-        "정규직",
-        "정보보안"
-      ],
-      "description": "NCS 보건.의료·정보통신 · 정규직 · 모집 1명",
-      "missingQualifications": false,
-      "requirements": [
-        {
-          "id": "alio-307675-0",
-          "text": "ㆍ정보보안 관련 자격(CISA, CISSP, 정보보안기사) 소지자",
-          "type": "필수",
-          "keywords": [
-            "정보보안"
-          ],
-          "question": "‘ㆍ정보보안 관련 자격(CISA, CISSP, 정보보안기사) 소지자’과 관련해 직접 해본 경험을 적어주세요."
-        },
-        {
-          "id": "alio-307675-1",
-          "text": "ㆍ정보보안 분야(정보보안 감사, 사이버보안 실태평가 등) 근무 경력 2년 이상인 자",
-          "type": "우대",
-          "keywords": [
-            "정보보안"
-          ],
-          "question": "‘ㆍ정보보안 분야(정보보안 감사, 사이버보안 실태평가 등) 근무 경력 2년 이상인 자’과 관련해 직접 해본 경험을 적어주세요."
-        },
-        {
-          "id": "alio-307675-2",
-          "text": "우대조건은 공고문을 확인하여 주시기 바랍니다.",
-          "type": "우대",
-          "keywords": [],
-          "question": "‘우대조건은 공고문을 확인하여 주시기 바랍니다.’과 관련해 직접 해본 경험을 적어주세요."
-        }
-      ]
-    },
-    {
       "id": "alio-308125",
       "isLive": true,
       "company": "한국식품안전관리인증원",
@@ -318,7 +269,7 @@
       "role": "AI·데이터",
       "level": "경력",
       "initials": "식품",
-      "color": "coral",
+      "color": "mint",
       "location": "충북",
       "source": "잡알리오",
       "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
@@ -451,7 +402,7 @@
       "role": "AI·데이터",
       "level": "경력",
       "initials": "정보",
-      "color": "pink",
+      "color": "coral",
       "location": "충북",
       "source": "잡알리오",
       "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
@@ -535,7 +486,7 @@
       "role": "IT 인턴·신입",
       "level": "신입+경력",
       "initials": "선박",
-      "color": "cream",
+      "color": "pink",
       "location": "부산·대전 외 3",
       "source": "잡알리오",
       "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
@@ -656,7 +607,7 @@
       "role": "IT 인턴·신입",
       "level": "신입",
       "initials": "조폐",
-      "color": "lime",
+      "color": "cream",
       "location": "경북",
       "source": "잡알리오",
       "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
@@ -742,7 +693,7 @@
       "role": "IT 인턴·신입",
       "level": "신입+경력",
       "initials": "수목",
-      "color": "lilac",
+      "color": "lime",
       "location": "세종·강원 외 3",
       "source": "잡알리오",
       "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
@@ -870,7 +821,7 @@
       "role": "전산·SW",
       "level": "신입+경력",
       "initials": "재단",
-      "color": "mint",
+      "color": "lilac",
       "location": "서울",
       "source": "잡알리오",
       "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
@@ -976,7 +927,7 @@
       "role": "보안·인프라",
       "level": "신입+경력",
       "initials": "한전",
-      "color": "coral",
+      "color": "mint",
       "location": "서울·부산 외 14",
       "source": "잡알리오",
       "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
@@ -1062,64 +1013,6 @@
       ]
     },
     {
-      "id": "alio-307931",
-      "isLive": true,
-      "company": "한국수자원공사",
-      "title": "[한국수자원공사] 충남중부권지사 단기계약근로자(기술관리_설비운영(배출수 처리시설)) 채용 공고",
-      "role": "IT 인턴·신입",
-      "level": "신입+경력",
-      "initials": "수자",
-      "color": "pink",
-      "location": "충남",
-      "source": "잡알리오",
-      "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
-      "sourceUrl": "https://k-water.recruiter.co.kr/",
-      "endAt": "2026-12-16",
-      "tags": [
-        "신입+경력",
-        "비정규직"
-      ],
-      "description": "NCS 건설·기계 · 비정규직 · 모집 1명",
-      "missingQualifications": false,
-      "requirements": [
-        {
-          "id": "alio-307931-0",
-          "text": "연령, 성별, 학력 제한 없음",
-          "type": "필수",
-          "keywords": [],
-          "question": "‘연령, 성별, 학력 제한 없음’과 관련해 직접 해본 경험을 적어주세요."
-        },
-        {
-          "id": "alio-307931-1",
-          "text": "남자의 경우 병역필 또는 면제자(병역특례 근무중인 자 제외)",
-          "type": "필수",
-          "keywords": [],
-          "question": "‘남자의 경우 병역필 또는 면제자(병역특례 근무중인 자 제외)’과 관련해 직접 해본 경험을 적어주세요."
-        },
-        {
-          "id": "alio-307931-2",
-          "text": "우리 공사 인사규정에 의한 결격사유가 없는 자",
-          "type": "필수",
-          "keywords": [],
-          "question": "‘우리 공사 인사규정에 의한 결격사유가 없는 자’과 관련해 직접 해본 경험을 적어주세요."
-        },
-        {
-          "id": "alio-307931-3",
-          "text": "채용예정일부터 현업 근무가 가능한 자",
-          "type": "필수",
-          "keywords": [],
-          "question": "‘채용예정일부터 현업 근무가 가능한 자’과 관련해 직접 해본 경험을 적어주세요."
-        },
-        {
-          "id": "alio-307931-4",
-          "text": "취업지원대상자(해당 법률에 따라 적용), 장애인, 국민기초생활수급자, 한부모가족, 북한이탈주민, 다문화가족, 자립준비청년",
-          "type": "우대",
-          "keywords": [],
-          "question": "‘취업지원대상자(해당 법률에 따라 적용), 장애인, 국민기초생활수급자, 한부모가족, 북한이탈주민, 다문화가족, 자립준비청년’과 관련해 직접 해본 경험을 적어주세요."
-        }
-      ]
-    },
-    {
       "id": "alio-307853",
       "isLive": true,
       "company": "국악방송",
@@ -1127,7 +1020,7 @@
       "role": "IT 인턴·신입",
       "level": "신입",
       "initials": "국악",
-      "color": "cream",
+      "color": "coral",
       "location": "서울·전남광주",
       "source": "잡알리오",
       "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
@@ -1209,6 +1102,153 @@
           "type": "우대",
           "keywords": [],
           "question": "‘「장애인고용촉진 및 직업재활법」제2조에 의한 장애인, 「국가유공자 등 예우 및 지원에 관한 법률」 등 보훈관계법률에 따른 가점 대상자’과 관련해 직접 해본 경험을 적어주세요."
+        }
+      ]
+    },
+    {
+      "id": "alio-307847",
+      "isLive": true,
+      "company": "한국수자원공사",
+      "title": "[한국수자원공사] 충남중부권지사 논산수도센터 특수직(기술관리_건설사업) 채용 공고(재공고)",
+      "role": "IT 인턴·신입",
+      "level": "신입+경력",
+      "initials": "수자",
+      "color": "pink",
+      "location": "충남",
+      "source": "잡알리오",
+      "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
+      "sourceUrl": "https://k-water.recruiter.co.kr/",
+      "endAt": "2026-12-18",
+      "tags": [
+        "신입+경력",
+        "비정규직"
+      ],
+      "description": "NCS 사업관리·건설 · 비정규직 · 모집 2명",
+      "missingQualifications": false,
+      "requirements": [
+        {
+          "id": "alio-307847-0",
+          "text": "연령, 성별, 학력 제한 없음",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘연령, 성별, 학력 제한 없음’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307847-1",
+          "text": "남자의 경우 병역필 또는 면제자(병역특례 근무중인 자 제외)",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘남자의 경우 병역필 또는 면제자(병역특례 근무중인 자 제외)’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307847-2",
+          "text": "우리 공사 인사규정에 의한 결격사유가 없는 자",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘우리 공사 인사규정에 의한 결격사유가 없는 자’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307847-3",
+          "text": "채용예정일부터 현업 전일근무가 가능한 자",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘채용예정일부터 현업 전일근무가 가능한 자’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307847-4",
+          "text": "취업지원대상자(해당 법률에 따라 적용), 장애인, 국민기초생활수급자, 한부모가족, 북한이탈주민, 다문화가족, 자립준비청년, 건설기술 관련학과 졸업생",
+          "type": "우대",
+          "keywords": [],
+          "question": "‘취업지원대상자(해당 법률에 따라 적용), 장애인, 국민기초생활수급자, 한부모가족, 북한이탈주민, 다문화가족, 자립준비청년, 건설기술 관련학과 졸업생’과 관련해 직접 해본 경험을 적어주세요."
+        }
+      ]
+    },
+    {
+      "id": "alio-307820",
+      "isLive": true,
+      "company": "한전KDN",
+      "title": "한전KDN(주) 강원사업처  전력통신 업무보조원 모집공고",
+      "role": "IT 인턴·신입",
+      "level": "신입+경력",
+      "initials": "한전",
+      "color": "cream",
+      "location": "강원",
+      "source": "잡알리오",
+      "sourceDetail": "기획재정부 공공기관 채용정보 API (잡알리오)",
+      "sourceUrl": "https://job.alio.go.kr/recruitview.do?idx=307820",
+      "endAt": "2026-12-20",
+      "tags": [
+        "신입+경력",
+        "비정규직",
+        "전산"
+      ],
+      "description": "NCS 정보통신 · 비정규직 · 모집 1명",
+      "missingQualifications": false,
+      "requirements": [
+        {
+          "id": "alio-307820-0",
+          "text": "가. 공통",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘가. 공통’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307820-1",
+          "text": "일반 : 학력, 연령, 외국어 제한 없음",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘일반 : 학력, 연령, 외국어 제한 없음’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307820-2",
+          "text": "병역 : 병역법 제76조에서 정한 병역의무 불이행 사실이 없는 자",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘병역 : 병역법 제76조에서 정한 병역의무 불이행 사실이 없는 자’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307820-3",
+          "text": "자격 : 건설업 기초 안전보건교육 이수자 또는 이수 가능자(계약시 증빙)",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘자격 : 건설업 기초 안전보건교육 이수자 또는 이수 가능자(계약시 증빙)’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307820-4",
+          "text": "기타 : 당사 인사규정 2.1.4(채용결격사유)에 해당하지 않는자(붙임1 참조)",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘기타 : 당사 인사규정 2.1.4(채용결격사유)에 해당하지 않는자(붙임1 참조)’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307820-5",
+          "text": "나. 현장보조원",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘나. 현장보조원’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307820-6",
+          "text": "PC,노트북,프린터 유지보수 업무, ICT설비 점검 보조업무 수행이 가능한 자",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘PC,노트북,프린터 유지보수 업무, ICT설비 점검 보조업무 수행이 가능한 자’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307820-7",
+          "text": "EXCEL, HWP 등 문서 작성 및 정리, 컴퓨터 활용 능력이 가능한 자",
+          "type": "필수",
+          "keywords": [],
+          "question": "‘EXCEL, HWP 등 문서 작성 및 정리, 컴퓨터 활용 능력이 가능한 자’과 관련해 직접 해본 경험을 적어주세요."
+        },
+        {
+          "id": "alio-307820-8",
+          "text": "전산설비(PC,PRT,노트북 등)유지보수 및 ICT관련 업무 유경험자(100일 이상), 운전면허 소지자",
+          "type": "우대",
+          "keywords": [
+            "전산"
+          ],
+          "question": "‘전산설비(PC,PRT,노트북 등)유지보수 및 ICT관련 업무 유경험자(100일 이상), 운전면허 소지자’과 관련해 직접 해본 경험을 적어주세요."
         }
       ]
     }
